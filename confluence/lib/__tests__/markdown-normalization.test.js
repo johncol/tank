@@ -69,6 +69,12 @@ test("normalizeMarkdown leaves a tight list's own siblings alone, even across a 
   assert.equal(normalizeMarkdown(markdown), markdown);
 });
 
+test("normalizeMarkdown leaves a loose nested list alone, so a parent item after a blank-separated child isn't given an extra blank line", () => {
+  const markdown = "- A:\n\n  - a1\n- B:\n\n  - b1\n- C";
+
+  assert.equal(normalizeMarkdown(markdown), markdown);
+});
+
 test("normalizeMarkdown joins a paragraph hard-wrapped across lines into one line", () => {
   const markdown =
     "This is a paragraph\nthat was hard-wrapped\nacross three lines.";

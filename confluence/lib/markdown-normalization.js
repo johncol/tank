@@ -127,6 +127,10 @@ function indentWidth(line) {
   return line.match(/^\s*/)[0].length;
 }
 
+function isUnindentedNonListLine(line) {
+  return indentWidth(line) === 0 && !LIST_ITEM_PATTERN.test(line);
+}
+
 function endsWithHardBreak(line) {
   return HARD_BREAK_SUFFIX_PATTERN.test(line);
 }
@@ -248,8 +252,9 @@ function insertMissingBlankLines(markdown) {
     const lineIsHeading = HEADING_PATTERN.test(line);
     const lineIsBlank = line.trim() === "";
 
-    if (lineIsBlank || lineIsHeading) {
-      // A blank line or heading always ends whatever list preceded it.
+    if (lineIsHeading || (!lineIsBlank && isUnindentedNonListLine(line))) {
+      // A heading or unindented paragraph ends whatever list preceded it. A
+      // blank line doesn't: a loose list keeps its levels open across it.
       openListIndents = [];
     } else if (LIST_ITEM_PATTERN.test(line)) {
       const indent = indentWidth(line);
