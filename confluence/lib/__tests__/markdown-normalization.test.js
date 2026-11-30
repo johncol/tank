@@ -177,3 +177,21 @@ test("normalizeMarkdown's output is itself round-trip safe for every pattern it 
 
   assert.equal(adfToMarkdown(markdownToAdf(normalized)), normalized);
 });
+
+test("normalizeMarkdown collapses extra spaces after a heading's #s, but not inside fenced code", () => {
+  assert.equal(normalizeMarkdown("####  Title\n\nBody"), "#### Title\n\nBody");
+
+  const fenced = "```\n##  not a heading\n```";
+
+  assert.equal(normalizeMarkdown(fenced), fenced);
+});
+
+test("normalizeMarkdown strips trailing newlines", () => {
+  assert.equal(normalizeMarkdown("# Title\n\nBody\n\n"), "# Title\n\nBody");
+});
+
+test("normalizeMarkdown output survives the ADF round trip when it had a trailing newline and a loosely-spaced heading", () => {
+  const normalized = normalizeMarkdown("####  Title\n\nBody\n");
+
+  assert.equal(adfToMarkdown(markdownToAdf(normalized)), normalized);
+});

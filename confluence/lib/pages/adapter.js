@@ -75,9 +75,7 @@ function splitTitleHeading(markdown) {
     throw new Error(MISSING_TITLE_HEADING_MESSAGE);
   }
 
-  // Pulled files never end in a newline, but editors often add one to a new
-  // file. Dropping it loses nothing: create rewrites the file anyway.
-  const body = markdown.slice(match[0].length).replace(/\n+$/, "");
+  const body = markdown.slice(match[0].length);
 
   return { title: match[1], body };
 }

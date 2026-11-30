@@ -70,6 +70,7 @@ const SETEXT_H1_UNDERLINE_PATTERN = /^=+\s*$/;
 // space-separated, up to 3 leading spaces. "-" forms are also already
 // caught by TABLE_SEPARATOR_ROW_PATTERN above; this adds "*" and "_".
 const THEMATIC_BREAK_PATTERN = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const HEADING_EXTRA_SPACES_PATTERN = /^(#{1,6})[ \t]{2,}(?=\S)/gm;
 const HARD_BREAK_SUFFIX_PATTERN = /( {2,}|\\)$/;
 const FENCE_DELIMITER_PATTERN = /^```/;
 
@@ -121,6 +122,15 @@ function normalizeTableSeparators(markdown) {
       return `| ${Array(columns).fill("--------").join(" | ")} |`;
     })
     .join("\n");
+}
+
+/**
+ * Collapses the run of spaces between a heading's "#"s and its text to one
+ * space, which is all the ADF round trip renders ("####  Title" comes back
+ * as "#### Title").
+ */
+function normalizeHeadingSpacing(markdown) {
+  return markdown.replace(HEADING_EXTRA_SPACES_PATTERN, "$1 ");
 }
 
 function indentWidth(line) {
@@ -312,8 +322,9 @@ function insertMissingBlankLines(markdown) {
  * round-trip safety check, or render wrong in Confluence, over formatting
  * the ADF round trip either normalizes on its own or leaves untouched -- a
  * bare URL, a loosely-spaced table separator, a heading or nested list
- * missing the blank line ADF always adds back, or a paragraph hard-wrapped
- * across lines by hand. Applying this before the round-trip check (and
+ * missing the blank line ADF always adds back, extra spaces after a
+ * heading's "#"s, trailing newlines, or a paragraph hard-wrapped across
+ * lines by hand. Applying this before the round-trip check (and
  * before converting for real) means a push or create only has to fail over
  * changes that would actually be lossy.
  *
@@ -333,7 +344,12 @@ export function normalizeMarkdown(markdown) {
 
   const linkified = linkifyBareUrls(links.placeheld);
   const tablesNormalized = normalizeTableSeparators(linkified);
-  const blankLinesFixed = insertMissingBlankLines(tablesNormalized);
+  const headingsNormalized = normalizeHeadingSpacing(tablesNormalized);
+  const blankLinesFixed = insertMissingBlankLines(headingsNormalized);
 
-  return code.restore(inlineCode.restore(links.restore(blankLinesFixed)));
+  // Confluence trims trailing newlines, and a pull never writes them, so
+  // an editor-added one would otherwise fail the round-trip check.
+  return code
+    .restore(inlineCode.restore(links.restore(blankLinesFixed)))
+    .replace(/\n+$/, "");
 }
