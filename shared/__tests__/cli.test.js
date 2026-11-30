@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { selectEntryByName, runCli } from "../cli.js";
 import { datadogTool } from "../../datadog/tool.js";
+import { confluenceTool } from "../../confluence/tool.js";
 import { dashboardAdapter } from "../../datadog/lib/dashboards/adapter.js";
 import { logMetricAdapter } from "../../datadog/lib/log-metrics/adapter.js";
 import { syntheticTestAdapter } from "../../datadog/lib/synthetic-tests/adapter.js";
@@ -334,4 +335,191 @@ describe("runCli", () => {
     assert.match(summary.error ?? "", /Missing required environment/);
     assert.equal(process.exitCode, 1);
   });
+});
+
+describe("runCli --delete", () => {
+  afterEach(() => {
+    process.exitCode = 0;
+    mock.restoreAll();
+  });
+
+  const pageBody = JSON.stringify({
+    type: "doc",
+    version: 1,
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Hello" }] },
+    ],
+  });
+
+  // Each tool's client, faked: the remote is gone after `delete*` is called.
+  const TOOLS = [
+    {
+      tool: datadogTool,
+      kindFlag: "--dashboards",
+      kind: "dashboard",
+      id: "abc-123",
+      createClient: (state) => ({
+        getDashboard: async (id) => {
+          if (state.deleted) {
+            throw Object.assign(new Error("Not found"), { status: 404 });
+          }
+
+          return {
+            id,
+            title: "Cloudflare 5xx",
+            modified_at: "2026-01-01T00:00:00.000Z",
+            widgets: [],
+          };
+        },
+        deleteDashboard: async () => {
+          state.deleted = true;
+        },
+      }),
+    },
+    {
+      tool: confluenceTool,
+      kindFlag: "--pages",
+      kind: "page",
+      id: "123",
+      createClient: (state) => ({
+        getPage: async (id) => {
+          if (state.deleted) {
+            throw Object.assign(new Error("Not found"), { status: 404 });
+          }
+
+          return {
+            id,
+            title: "Cloudflare 5xx",
+            version: { number: 1 },
+            body: { atlas_doc_format: { value: pageBody } },
+          };
+        },
+        deletePage: async () => {
+          state.deleted = true;
+        },
+      }),
+    },
+  ];
+
+  for (const { tool, kindFlag, kind, id, createClient } of TOOLS) {
+    describe(tool.name, () => {
+      async function setUp() {
+        mock.method(console, "log", () => {});
+        mock.method(console, "error", () => {});
+        const rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-delete-"));
+        const manifestPath = path.join(rootDir, "sync-manifest.yaml");
+        const state = { deleted: false };
+        const run = (...argv) =>
+          runCli({
+            kinds: tool.kinds,
+            command: `tank ${tool.name}`,
+            rootDir,
+            argv: [kindFlag, ...argv],
+            createClient: () => createClient(state),
+          });
+
+        await writeFile(manifestPath, tool.manifestHeader, "utf8");
+
+        for (const fileName of ["keep", "remove"]) {
+          const [fetched] = (
+            await run(
+              "--fetch",
+              `--id=${fileName === "keep" ? "999" : id}`,
+              `--file-name=${fileName}`
+            )
+          ).results;
+          assert.equal(fetched.status, "success", fetched.message);
+        }
+
+        const trackedPaths = async () =>
+          Object.keys(
+            parseDocument(await readFile(manifestPath, "utf8")).toJS() ?? {}
+          );
+
+        return { rootDir, manifestPath, state, run, trackedPaths };
+      }
+
+      test("removes the file and the manifest entry, and keeps the others", async () => {
+        const { rootDir, manifestPath, state, run, trackedPaths } =
+          await setUp();
+
+        try {
+          const [removePath] = (await trackedPaths()).filter((p) =>
+            p.includes("remove")
+          );
+          const summary = await run("--delete", "--name=remove");
+
+          assert.equal(summary.ok, true, summary.results[0]?.message);
+          assert.deepEqual(summary.results, [
+            { kind, id, path: removePath, action: "delete", status: "success" },
+          ]);
+          assert.equal(state.deleted, true);
+          await assert.rejects(readFile(path.join(rootDir, removePath)));
+          assert.equal((await trackedPaths()).length, 1);
+          assert.ok(
+            (await readFile(manifestPath, "utf8")).startsWith(
+              tool.manifestHeader
+            )
+          );
+        } finally {
+          await rm(rootDir, { recursive: true, force: true });
+        }
+      });
+
+      test("removes the entry when the local file is already missing", async () => {
+        const { rootDir, run, trackedPaths } = await setUp();
+
+        try {
+          const [removePath] = (await trackedPaths()).filter((p) =>
+            p.includes("remove")
+          );
+          await rm(path.join(rootDir, removePath));
+
+          const summary = await run("--delete", "--name=remove");
+
+          assert.equal(summary.ok, true, summary.results[0]?.message);
+          assert.equal((await trackedPaths()).length, 1);
+        } finally {
+          await rm(rootDir, { recursive: true, force: true });
+        }
+      });
+
+      test("--force removes the entry and file of a remote that's already gone", async () => {
+        const { rootDir, state, run, trackedPaths } = await setUp();
+
+        try {
+          state.deleted = true;
+          const failed = await run("--delete", "--name=remove");
+
+          assert.equal(failed.ok, false);
+          assert.equal((await trackedPaths()).length, 2);
+
+          const summary = await run("--delete", "--name=remove", "--force");
+
+          assert.equal(summary.ok, true, summary.results[0]?.message);
+          assert.equal((await trackedPaths()).length, 1);
+        } finally {
+          await rm(rootDir, { recursive: true, force: true });
+        }
+      });
+
+      test("empties the manifest down to its header after the last entry", async () => {
+        const { rootDir, manifestPath, run } = await setUp();
+
+        try {
+          await run("--delete", "--name=remove");
+          // The remote fake is shared, so mark the other one gone too.
+          const summary = await run("--delete", "--name=keep", "--force");
+
+          assert.equal(summary.ok, true, summary.results[0]?.message);
+          assert.equal(
+            await readFile(manifestPath, "utf8"),
+            tool.manifestHeader
+          );
+        } finally {
+          await rm(rootDir, { recursive: true, force: true });
+        }
+      });
+    });
+  }
 });
