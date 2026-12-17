@@ -11,6 +11,7 @@ import { datadogTool } from "../datadog/tool.js";
  * root holding its manifest and artifacts.
  * @typedef {Object} Tool
  * @property {string} name The command name and the folder name.
+ * @property {string} [alias] An alternate command name (e.g. "dd").
  * @property {string} serviceName The remote service it syncs with, as
  *   written in prose (e.g. in the project's AGENTS.md and README.md).
  * @property {string} description What the command does, in tank's usage

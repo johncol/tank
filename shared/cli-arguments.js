@@ -11,6 +11,8 @@ import { getErrorMessage } from "./error.js";
  * @typedef {Object} KindDefinition
  * @property {string} flag The kind flag, without the leading dashes (e.g.
  *   "dashboards").
+ * @property {string} [shortFlag] An alternate kind flag, without the leading
+ *   dash (e.g. "m"), accepted only as the first argument.
  * @property {AdapterDefinition} adapter
  *
  * @typedef {Object} CliOptions
@@ -79,7 +81,7 @@ export function parseCliArguments(argv, kinds) {
 
   try {
     ({ values } = parseArgs({
-      args: argv,
+      args: expandShortKindFlag(argv, kindDefinitions),
       options: /** @type {any} */ (options),
       strict: true,
       allowPositionals: false,
@@ -201,6 +203,22 @@ export function parseCliArguments(argv, kinds) {
       : undefined;
 
   return { action, adapter, id, name, fileName, parentName, force };
+}
+
+/** Rewrites a kind's short flag, only when it's the first argument, to its
+ * long flag. */
+function expandShortKindFlag(argv, kindDefinitions) {
+  const [firstArgument, ...otherArguments] = argv;
+  const kindDefinition = kindDefinitions.find(
+    ({ shortFlag }) =>
+      shortFlag !== undefined && firstArgument === `-${shortFlag}`
+  );
+
+  if (!kindDefinition) {
+    return argv;
+  }
+
+  return [`--${kindDefinition.flag}`, ...otherArguments];
 }
 
 /** The parent flags (e.g. "suite") the tool's kinds declare for --create. */

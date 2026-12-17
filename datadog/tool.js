@@ -11,6 +11,7 @@ import { syntheticSuiteAdapter } from "./lib/synthetic-suites/adapter.js";
  */
 export const datadogTool = {
   name: "datadog",
+  alias: "dd",
   serviceName: "Datadog",
   description:
     "Syncs Datadog dashboards, log-based metrics, monitors, and synthetic tests and suites.",
@@ -18,22 +19,27 @@ export const datadogTool = {
   kinds: {
     dashboard: {
       flag: "dashboards",
+      shortFlag: "d",
       adapter: dashboardAdapter,
     },
     "log-metric": {
       flag: "log-metrics",
+      shortFlag: "lm",
       adapter: logMetricAdapter,
     },
     monitor: {
       flag: "monitors",
+      shortFlag: "m",
       adapter: monitorAdapter,
     },
     "synthetic-test": {
       flag: "synthetic-tests",
+      shortFlag: "st",
       adapter: syntheticTestAdapter,
     },
     "synthetic-suite": {
       flag: "synthetic-suites",
+      shortFlag: "ss",
       adapter: syntheticSuiteAdapter,
     },
   },

@@ -67,6 +67,16 @@ export function findCapabilityProblems(kinds) {
     }
   }
 
+  const shortFlags = Object.values(kinds)
+    .map(({ shortFlag }) => shortFlag)
+    .filter((shortFlag) => shortFlag !== undefined);
+
+  for (const shortFlag of new Set(shortFlags)) {
+    if (shortFlags.filter((other) => other === shortFlag).length > 1) {
+      problems.push(`the short flag "-${shortFlag}" is used by several kinds.`);
+    }
+  }
+
   return problems;
 }
 

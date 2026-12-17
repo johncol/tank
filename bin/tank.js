@@ -17,7 +17,7 @@ import { getErrorMessage } from "../shared/error.js";
 import { wrapText } from "../shared/wrap-text.js";
 
 const USAGE_WIDTH = 80;
-const COMMAND_COLUMN_WIDTH = 14;
+const COMMAND_COLUMN_WIDTH = 18;
 
 const COMMANDS = [
   {
@@ -53,7 +53,10 @@ tank.env). Run
 "tank <command> --help" to see a command's usage.`;
 
 const [commandName, ...commandArguments] = process.argv.slice(2);
-const tool = TOOLS.find((candidate) => candidate.name === commandName);
+const tool = TOOLS.find(
+  (candidate) =>
+    candidate.name === commandName || candidate.alias === commandName
+);
 
 if (commandName !== undefined && isHelpRequest([commandName])) {
   reportHelp(USAGE);
@@ -106,12 +109,14 @@ async function runInProjectRoot(runCommand) {
 /**
  * Formats a command's line in the usage text, wrapping its description
  * under the description column.
- * @param {{ name: string, description: string }} command
+ * @param {{ name: string, alias?: string, description: string }} command
  * @returns {string}
  */
-function formatCommandUsage({ name, description }) {
+function formatCommandUsage({ name, alias, description }) {
+  const label = alias ? `${name} (${alias})` : name;
+
   return wrapText([description], {
-    firstLine: `  ${name.padEnd(COMMAND_COLUMN_WIDTH)}`,
+    firstLine: `  ${label.padEnd(COMMAND_COLUMN_WIDTH)}`,
     indent: " ".repeat(2 + COMMAND_COLUMN_WIDTH),
     width: USAGE_WIDTH,
   });

@@ -110,6 +110,8 @@ const HELP_COMMANDS = [
   [["-h"], "Usage: tank <command>"],
   [["datadog", "--help"], "Usage: tank datadog"],
   [["confluence", "-h"], "Usage: tank confluence"],
+  [["dd", "--help"], "Usage: tank datadog"],
+  [["con", "-h"], "Usage: tank confluence"],
   [["datadog", "--dashboards", "--pull", "--help"], "Usage: tank datadog"],
   [["init", "--help"], "Usage: tank init"],
   [["upgrade", "--help"], "Usage: tank upgrade"],

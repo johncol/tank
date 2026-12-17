@@ -19,6 +19,23 @@ function parseConfluence(argumentsText) {
 }
 
 describe("parseCliArguments", () => {
+  test("accepts every kind's short flag as the first argument, like its long flag", () => {
+    for (const kinds of [DATADOG_KINDS, CONFLUENCE_KINDS]) {
+      for (const { flag, shortFlag } of Object.values(kinds)) {
+        assert.deepEqual(
+          parseCliArguments([`-${shortFlag}`, "--pull"], kinds),
+          parseCliArguments([`--${flag}`, "--pull"], kinds),
+          flag
+        );
+      }
+    }
+  });
+
+  test("only recognizes a short flag as the first argument", () => {
+    assert.throws(() => parseDatadog("--pull -m"), UsageError);
+    assert.equal(parseDatadog("--monitors --pull --name=-m").name, "-m");
+  });
+
   test("parses a valid Datadog command into the selected adapter and flags", () => {
     const options = parseDatadog(
       "--dashboards --fetch --id=abc-123 --file-name=my-dashboard --force"

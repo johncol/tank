@@ -109,18 +109,22 @@ tank confluence --push --name=runbook
 tank datadog --monitors --pull
 tank datadog --dashboards --create --file-name=checkout-latency
 tank datadog --log-metrics --delete --id=mrt.example
+tank dd -m --pull
+tank con -p --push --name=runbook
 ```
+
+`dd` and `con` shorten the tool names. Each kind has a short flag too (see below). A short flag only works as the first argument after the tool. Actions and the other flags have no short forms.
 
 ## Kinds
 
-| Kind             | Flag                 | `--id` is                        | Files live in                                   | `--create` takes          | `--fetch --file-name` |
-| ---------------- | -------------------- | -------------------------------- | ----------------------------------------------- | ------------------------- | --------------------- |
-| Page             | `--pages` (optional) | page ID                          | `confluence/synced/`                            | `--file-name`             | ✓                     |
-| Dashboard        | `--dashboards`       | dashboard ID                     | `datadog/synced/dashboards/`                    | `--file-name`             | ✓                     |
-| Monitor          | `--monitors`         | monitor ID                       | `datadog/synced/monitors/`                      | `--file-name`             | ✓                     |
-| Log-based metric | `--log-metrics`      | metric name (also the file name) | `datadog/synced/log-metrics/`                   | `--id`                    |                       |
-| Synthetic test   | `--synthetic-tests`  | public ID                        | `datadog/synced/synthetics/<suite>/`            | `--file-name` [`--suite`] |                       |
-| Synthetic suite  | `--synthetic-suites` | public ID                        | `datadog/synced/synthetics/<suite>/_suite.json` | not supported             |                       |
+| Kind             | Flag                 | Short flag | `--id` is                        | Files live in                                   | `--create` takes          | `--fetch --file-name` |
+| ---------------- | -------------------- | ---------- | -------------------------------- | ----------------------------------------------- | ------------------------- | --------------------- |
+| Page             | `--pages` (optional) | `-p`       | page ID                          | `confluence/synced/`                            | `--file-name`             | ✓                     |
+| Dashboard        | `--dashboards`       | `-d`       | dashboard ID                     | `datadog/synced/dashboards/`                    | `--file-name`             | ✓                     |
+| Monitor          | `--monitors`         | `-m`       | monitor ID                       | `datadog/synced/monitors/`                      | `--file-name`             | ✓                     |
+| Log-based metric | `--log-metrics`      | `-lm`      | metric name (also the file name) | `datadog/synced/log-metrics/`                   | `--id`                    |                       |
+| Synthetic test   | `--synthetic-tests`  | `-st`      | public ID                        | `datadog/synced/synthetics/<suite>/`            | `--file-name` [`--suite`] |                       |
+| Synthetic suite  | `--synthetic-suites` | `-ss`      | public ID                        | `datadog/synced/synthetics/<suite>/_suite.json` | not supported             |                       |
 
 Files are named from the artifact's title unless the table says otherwise. When two titles clash, tank adds the ID to the file name.
 

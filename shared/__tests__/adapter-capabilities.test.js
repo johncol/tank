@@ -22,6 +22,32 @@ test("every registered tool's adapters declare the capabilities they need", () =
   }
 });
 
+test("tool names and aliases are unique", () => {
+  const commandNames = TOOLS.flatMap(({ name, alias }) =>
+    alias ? [name, alias] : [name]
+  );
+
+  assert.equal(new Set(commandNames).size, commandNames.length);
+});
+
+test("reports a short flag shared by several kinds", () => {
+  assert.deepEqual(
+    findCapabilityProblems({
+      widget: {
+        flag: "widgets",
+        shortFlag: "w",
+        adapter: COMPLETE_ADAPTER,
+      },
+      "other-widget": {
+        flag: "other-widgets",
+        shortFlag: "w",
+        adapter: { ...COMPLETE_ADAPTER, kind: "other-widget" },
+      },
+    }),
+    ['the short flag "-w" is used by several kinds.']
+  );
+});
+
 test("reports each capability another capability requires", () => {
   const adapter = {
     ...COMPLETE_ADAPTER,

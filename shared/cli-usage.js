@@ -63,10 +63,13 @@ export function buildUsage({ command, kinds }) {
   ].join(" ");
 
   const kindHeading = isSingleKind
-    ? "Kind (optional, since it's the only one):"
-    : "Kind (exactly one):";
-  const kindLines = kindDefinitions.map(({ flag, adapter }) =>
-    formatUsageOption(`--${flag}`, describeKind(adapter, kinds))
+    ? "Kind (optional, since it's the only one; a short flag goes first):"
+    : "Kind (exactly one; a short flag goes first):";
+  const kindLines = kindDefinitions.map(({ flag, shortFlag, adapter }) =>
+    formatUsageOption(
+      shortFlag ? `--${flag}, -${shortFlag}` : `--${flag}`,
+      describeKind(adapter, kinds)
+    )
   );
 
   const idRequirements = ["Required with --fetch"];

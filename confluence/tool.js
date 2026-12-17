@@ -7,12 +7,14 @@ import { pageAdapter } from "./lib/pages/adapter.js";
  */
 export const confluenceTool = {
   name: "confluence",
+  alias: "con",
   serviceName: "Confluence",
   description: "Syncs Confluence pages.",
   examples: ["--pull", "--push --name=<file>.md"],
   kinds: {
     page: {
       flag: "pages",
+      shortFlag: "p",
       adapter: pageAdapter,
     },
   },
