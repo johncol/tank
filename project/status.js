@@ -14,6 +14,7 @@ manifest tracks. Works offline: it never reads credentials or calls a
 remote, so it can't tell whether a remote changed. Takes no arguments.`;
 
 const ACTION = "status";
+const SYNCED_DIR = "synced";
 
 const TRACKED_FILE_MESSAGES = {
   missing: "Tracked, but the file is missing. Pull it to restore it.",
@@ -39,7 +40,7 @@ export async function runStatus(argv) {
  * `state`:
  * - "modified": tracked, and its content no longer matches `contentHash`;
  * - "missing": tracked, but the file doesn't exist;
- * - "untracked": in the tool's folder, but not in its manifest.
+ * - "untracked": in the tool's synced/ folder, but not in its manifest.
  * A tool whose manifest is missing gets one failed result instead.
  *
  * @param {string} rootDir The project root.
@@ -93,8 +94,8 @@ export async function collectStatus(
       }
     }
 
-    for (const filePath of await listFiles(toolDir)) {
-      if (filePath !== MANIFEST_FILE_NAME && !trackedPaths.has(filePath)) {
+    for (const filePath of await listSyncedFiles(toolDir)) {
+      if (!trackedPaths.has(filePath)) {
         results.push({
           path: `${tool.name}/${filePath}`,
           action: ACTION,
@@ -136,21 +137,33 @@ async function readFileOrNull(filePath) {
 }
 
 /**
- * Lists the files under a folder, recursively, as sorted forward-slash
- * paths relative to it. Skips hidden files and folders (e.g. .DS_Store).
- * @param {string} folder
+ * Lists the files under a tool's synced folder, recursively, as sorted
+ * forward-slash paths relative to the tool's folder (the form manifest
+ * paths use). Skips hidden files and folders (e.g. .DS_Store). Empty when
+ * the synced folder is missing.
+ * @param {string} toolDir
  * @returns {Promise<string[]>}
  */
-async function listFiles(folder) {
-  const dirents = await readdir(folder, {
-    recursive: true,
-    withFileTypes: true,
-  });
+async function listSyncedFiles(toolDir) {
+  let dirents;
+
+  try {
+    dirents = await readdir(path.join(toolDir, SYNCED_DIR), {
+      recursive: true,
+      withFileTypes: true,
+    });
+  } catch (error) {
+    if (/** @type {NodeJS.ErrnoException} */ (error).code === "ENOENT") {
+      return [];
+    }
+
+    throw error;
+  }
 
   return dirents
     .filter((dirent) => dirent.isFile())
     .map((dirent) =>
-      path.relative(folder, path.join(dirent.parentPath, dirent.name))
+      path.relative(toolDir, path.join(dirent.parentPath, dirent.name))
     )
     .filter((relativePath) =>
       relativePath.split(path.sep).every((part) => !part.startsWith("."))

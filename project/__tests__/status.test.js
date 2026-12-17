@@ -70,3 +70,17 @@ test("fails a tool whose manifest is missing, asking to run tank upgrade, and st
   ]);
   assert.match(results[0].message, /tank upgrade/);
 });
+
+test("ignores files outside the tool's synced folder", async () => {
+  await writeProjectFile("datadog/sync-manifest.yaml", "# Header.\n");
+  await writeProjectFile("datadog/README.md", "readme");
+  await writeProjectFile("datadog/workspace/notes.json", "scratch");
+  await writeProjectFile("datadog/synced/new.json", "new");
+  await writeProjectFile("confluence/sync-manifest.yaml", "# Header.\n");
+
+  const results = await collectStatus(rootDir, { tools: TOOLS });
+
+  assert.deepEqual(summarize(results), [
+    ["datadog/synced/new.json", "success", "untracked"],
+  ]);
+});
