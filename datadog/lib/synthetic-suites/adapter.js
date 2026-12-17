@@ -3,6 +3,7 @@ import { isPathTracked } from "../../../shared/manifest.js";
 import { formatJson, omitFields } from "../../../shared/json.js";
 import { READ_ONLY_SUITE_FIELDS, buildSuitePath } from "./synthetic-suite.js";
 import { fetchUntrackedMemberTests } from "./fetch-member-tests.js";
+import { buildDatadogWebUrl } from "../web-url.js";
 
 /**
  * Plugs Datadog synthetic suites into the shared action engine
@@ -19,7 +20,7 @@ export const syntheticSuiteAdapter = {
   kind: "synthetic-suite",
   label: "Datadog synthetic suite",
   systemName: "Datadog",
-  actions: ["fetch", "pull", "push", "delete"],
+  actions: ["fetch", "pull", "push", "delete", "open"],
   allowsFileName: false,
   usageNote:
     "Its ID is the synthetic public ID. --name matches its folder name, with or without a trailing /.",
@@ -32,6 +33,13 @@ export const syntheticSuiteAdapter = {
     return entries.filter(
       (entry) =>
         path.posix.basename(path.posix.dirname(entry.path)) === folderName
+    );
+  },
+
+  buildOpenUrl(entry, { DATADOG_SITE }) {
+    return buildDatadogWebUrl(
+      DATADOG_SITE,
+      `/synthetics/test-suite/details/${encodeURIComponent(entry.id)}`
     );
   },
 

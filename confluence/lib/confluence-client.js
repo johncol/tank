@@ -1,4 +1,5 @@
 import { requestJson } from "../../shared/http.js";
+import { trimTrailingSlashes } from "../../shared/url.js";
 import {
   PROJECT_ENV_FILE_NAME,
   readProjectEnvironment,
@@ -22,7 +23,7 @@ function readConfluenceConfig() {
   const projectEnvironment = readProjectEnvironment();
 
   return {
-    baseUrl: variables.CONFLUENCE_BASE_URL.replace(/\/+$/, ""),
+    baseUrl: trimTrailingSlashes(variables.CONFLUENCE_BASE_URL),
     email: variables.CONFLUENCE_EMAIL,
     apiToken: variables.CONFLUENCE_API_TOKEN,
     spaceId: projectEnvironment.CONFLUENCE_SPACE_ID || undefined,

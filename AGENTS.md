@@ -23,7 +23,7 @@ opportunistically when touching a function, not as a dedicated effort.
 
 ## Sync tool conventions
 
-Every action (`--fetch`, `--pull`, `--push`, `--create`, `--delete`) must behave
+Every action (`--fetch`, `--pull`, `--push`, `--create`, `--delete`, `--open`) must behave
 the same across both tools and every kind of artifact. Before adding or
 changing an action, flag, or kind, read `CONVENTIONS.md`, update it
 first if the contract needs to change, and make sure the contract tests cover

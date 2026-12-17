@@ -26,7 +26,7 @@ import { getErrorMessage } from "./error.js";
  */
 
 /** @type {Action[]} */
-export const ACTIONS = ["fetch", "pull", "push", "create", "delete"];
+export const ACTIONS = ["fetch", "pull", "push", "create", "delete", "open"];
 
 /** Actions that start tracking an artifact, so they need its remote ID,
  * unless the remote assigns it on create. */
@@ -158,8 +158,8 @@ export function parseCliArguments(argv, kinds) {
     }
   }
 
-  if (force && action === "create") {
-    throw new UsageError("--force isn't accepted with --create.");
+  if (force && (action === "create" || action === "open")) {
+    throw new UsageError(`--force isn't accepted with --${action}.`);
   }
 
   if (assignsId) {

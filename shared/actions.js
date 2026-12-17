@@ -25,7 +25,7 @@ import { getErrorMessage, getErrorStatus } from "./error.js";
  * remote API and how to serialize and place its files; every check, message,
  * manifest write, and result comes from here.
  *
- * @typedef {"fetch" | "pull" | "push" | "create" | "delete"} Action
+ * @typedef {"fetch" | "pull" | "push" | "create" | "delete" | "open"} Action
  *
  * @typedef {Object} RemoteDescription
  * @property {string} title The remote title or name, stored in the entry.
@@ -112,6 +112,11 @@ import { getErrorMessage, getErrorStatus } from "./error.js";
  *   it from every one first.
  * @property {(client: any, id: string) => Promise<void>} [deleteRemote]
  *   Required when `actions` includes "delete".
+ * @property {(entry: Object, variables: Record<string, string>) => string}
+ *   [buildOpenUrl] Returns the artifact's web URL, from its tracked entry
+ *   and the tool's `openVariables`. Takes no client: --open needs no
+ *   credentials and never calls the remote. Required when `actions`
+ *   includes "open".
  * @property {string} [usageNote] What the usage text can't derive from the
  *   other capabilities (e.g. what the ID is, or how `findEntriesByName`
  *   matches), printed under the kind flag.
@@ -1205,4 +1210,42 @@ export async function runForEach(
   }
 
   return results;
+}
+
+/**
+ * --open: opens a tracked artifact in the browser. Never reads or writes the
+ * remote, the manifest, or any file.
+ *
+ * @param {Adapter} adapter
+ * @param {Object} entry The tracked artifact's manifest entry.
+ * @param {{ variables: Record<string, string>,
+ *   openUrl: (url: string) => Promise<void> }} options `variables` are the
+ *   tool's `openVariables`.
+ * @returns {Promise<Object[]>} The open result, with the URL in `message`.
+ */
+export async function openOne(adapter, entry, { variables, openUrl }) {
+  const action = "open";
+
+  if (!adapter.actions.includes(action) || !adapter.buildOpenUrl) {
+    return [buildUnsupportedResult(adapter, entry.id, entry.path, action)];
+  }
+
+  const url = adapter.buildOpenUrl(entry, variables);
+  const fields = { kind: adapter.kind, id: entry.id, path: entry.path, action };
+
+  try {
+    await openUrl(url);
+  } catch (error) {
+    return [
+      buildResult({
+        ...fields,
+        status: "failed",
+        message: `Couldn't open ${url}: ${getErrorMessage(error)}`,
+      }),
+    ];
+  }
+
+  return [
+    buildResult({ ...fields, status: "success", message: `Opened ${url}` }),
+  ];
 }

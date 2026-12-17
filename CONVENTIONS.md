@@ -35,11 +35,11 @@ Only tank writes the manifest. Editing an entry by hand changes nothing remotely
 - `--help` (or `-h`) prints the command's usage text to stderr and a successful empty summary to stdout, and exits 0, whatever else is passed. It works for `tank` itself and every command, outside a project root too, and never touches the manifest, the credentials, or the network.
 - Tool commands run only at a project root. That's checked before anything else, flags included (except `--help`): a folder without a `tank.env`, or a `tank.env` that sets anything but the tools' domain settings, fails the run, with the reason on stderr.
 - A tool whose manifest is missing (e.g. in a project initialized before the tool was added to tank) fails the run, asking to run `tank upgrade`, before the credentials or the network are touched.
-- Exactly one action flag per run (`--fetch`, `--pull`, `--push`, `--create`, `--delete`). An action the kind's adapter doesn't support is rejected.
+- Exactly one action flag per run (`--fetch`, `--pull`, `--push`, `--create`, `--delete`, `--open`). An action the kind's adapter doesn't support is rejected.
 - A tool with several kinds (Datadog) takes exactly one kind flag (`--dashboards`, `--log-metrics`, `--monitors`, `--synthetic-tests`, `--synthetic-suites`), so an omitted flag never defaults to a kind. A tool with a single kind (Confluence) doesn't need one: `--pages` is accepted but optional.
 - Aliases are additive: the long forms always work. A tool may declare an `alias` (`dd` for `datadog`, `con` for `confluence`), and a kind a `shortFlag` (`-m` for `--monitors`, `-lm`, `-st`, `-ss`, `-d`, `-p`), both only in their `<tool>/tool.js`. A short flag is recognized only as the first argument after the tool (`tank dd -m --pull`), where `parseCliArguments` rewrites it to the kind's long flag; anywhere else it's an unknown option. Actions and the other flags have none. Aliases are unique per tool, and a tool alias is unique among the command names. Output (errors, usage, summaries) keeps the long forms, and the usage text lists each alias beside what it shortens.
 - `--id=<remoteId>` picks an artifact by its remote ID. Required by `--fetch`, and by `--create` for kinds whose ID you choose (`log-metric`). Rejected by `--create` for kinds whose ID the remote assigns (`dashboard`, `monitor`, `synthetic-test`, `page`: their adapters set `assignsIdOnCreate`).
-- `--name=<name>` picks a **tracked** artifact, with `--pull`, `--push`, and `--delete` only. It never names a new file. By default it's the file name, with or without its extension (a log metric's file name is its metric ID). A kind may match differently through its adapter's `findEntriesByName`: a synthetic suite matches its folder name, with or without a trailing `/`. A name matching more than one entry (e.g. synthetic tests in different suite folders) fails and lists their paths; one matching none fails too.
+- `--name=<name>` picks a **tracked** artifact, with `--pull`, `--push`, `--delete`, and `--open` only. It never names a new file. By default it's the file name, with or without its extension (a log metric's file name is its metric ID). A kind may match differently through its adapter's `findEntriesByName`: a synthetic suite matches its folder name, with or without a trailing `/`. A name matching more than one entry (e.g. synthetic tests in different suite folders) fails and lists their paths; one matching none fails too.
 - `--file-name=<kebab-case-name>` names the new file, with or without its extension:
   - with `--fetch`, for kinds whose adapter sets `allowsFileName` (`page`, `dashboard`, `monitor`);
   - with `--create`, for kinds whose adapter sets `assignsIdOnCreate`, where it's required, since there's no ID to derive the file name from.
@@ -47,8 +47,8 @@ Only tank writes the manifest. Editing an entry by hand changes nothing remotely
   Other kinds and actions reject it.
 
 - A parent flag (e.g. `--suite=<suite-folder>`) creates the artifact inside a tracked parent artifact, with `--create` only, for kinds whose adapter declares a `parent`. It matches the parent the same way the parent kind's `--name` does. Leave it out to create the artifact without a parent.
-- `--force` overrides the checks marked _forceable_ below, for the named artifact only. It never carries over to other artifacts an action touches (e.g. tests fetched by a suite pull). `--create` rejects it.
-- Pass `--id` or `--name`, not both. `--pull` and `--push` without either run on every tracked artifact of the kind. `--delete` needs one, so it never deletes in bulk.
+- `--force` overrides the checks marked _forceable_ below, for the named artifact only. It never carries over to other artifacts an action touches (e.g. tests fetched by a suite pull). `--create` and `--open` reject it.
+- Pass `--id` or `--name`, not both. `--pull` and `--push` without either run on every tracked artifact of the kind. `--delete` and `--open` need one, so they never delete or open in bulk.
 - Unknown flags and positional arguments are rejected.
 
 ## Actions
@@ -106,6 +106,17 @@ The local file's path comes from `--id` (kinds whose ID you choose) or from `--f
 
 A missing local file doesn't stop a delete.
 
+### `--open`: open a tracked artifact in the browser
+
+Takes `--id` or `--name`, both selecting a **tracked** artifact, like `--pull`. It never touches the remote, the manifest, or any file, and needs no API credentials: it reads only the host settings the tool declares in `openVariables` (e.g. `DATADOG_SITE`) from the user's credentials file, and builds the artifact's web URL from them and its tracked ID, through the adapter's `buildOpenUrl`. Opening an artifact that no longer exists is the browser's problem to show. `--force`, `--file-name`, and parent flags aren't accepted.
+
+1. Fails if the ID or name selects no tracked artifact (the same failures as `--pull`).
+2. Fails the run, before anything is opened, if a host setting is missing.
+3. Opens the URL in the system's default browser. `success`, with the URL in `message` (`Opened <url>`).
+4. If the browser can't be launched, the result fails with `Couldn't open <url>: <reason>`, so the URL can still be opened by hand.
+
+All platform-specific code (which command launches the browser) lives in `shared/open-url.js`, and `runCli` takes the opener as a dependency, so tests never launch a browser.
+
 ## Results
 
 Every run prints exactly one JSON summary to stdout, and exits 0 when every result succeeded or was skipped, or 1 otherwise:
@@ -125,17 +136,17 @@ Every run prints exactly one JSON summary to stdout, and exits 0 when every resu
 
 Every result has the same fields:
 
-| Field           | Holds                                                                                                         |
-| --------------- | ------------------------------------------------------------------------------------------------------------- |
-| `kind`          | The artifact's kind.                                                                                          |
-| `id`            | The remote ID, when known.                                                                                    |
-| `path`          | The local path, when known.                                                                                   |
-| `action`        | `fetch`, `pull`, `push`, `create`, or `delete` (`init`, `upgrade`, `status`, or `docs` for project commands). |
-| `status`        | `success`, `skipped` (nothing needed to change), or `failed`.                                                 |
-| `remoteVersion` | The `remoteVersion` now tracked, when known.                                                                  |
-| `message`       | Why it failed, or a follow-up step the user should take (e.g. pull a suite's tests).                          |
-| `movedFrom`     | The previous path, only when a pull moved the file.                                                           |
-| `state`         | Only from `tank status`: `modified`, `missing`, or `untracked`.                                               |
+| Field           | Holds                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `kind`          | The artifact's kind.                                                                                                  |
+| `id`            | The remote ID, when known.                                                                                            |
+| `path`          | The local path, when known.                                                                                           |
+| `action`        | `fetch`, `pull`, `push`, `create`, `delete`, or `open` (`init`, `upgrade`, `status`, or `docs` for project commands). |
+| `status`        | `success`, `skipped` (nothing needed to change), or `failed`.                                                         |
+| `remoteVersion` | The `remoteVersion` now tracked, when known.                                                                          |
+| `message`       | Why it failed, a follow-up step the user should take (e.g. pull a suite's tests), or the URL `--open` opened.         |
+| `movedFrom`     | The previous path, only when a pull moved the file.                                                                   |
+| `state`         | Only from `tank status`: `modified`, `missing`, or `untracked`.                                                       |
 
 An action returns its own artifact's result first, followed by one result for every other artifact it fetched or updated along the way.
 
@@ -143,7 +154,7 @@ An action returns its own artifact's result first, followed by one result for ev
 
 Declared in the kind's adapter, and covered by the contract tests:
 
-- Which actions they support.
+- Which actions they support. `open` also needs `buildOpenUrl`, which turns a tracked entry and the tool's `openVariables` into the artifact's web URL (the one capability that takes no client, since `--open` needs no credentials).
 - Whether `--create` takes the ID (`--id`) or the remote assigns it (`--file-name`), and which parent kind, if any, the artifact belongs to (`--create` can add it to one, `--delete` removes it from all of them).
 - How the remote ID, title, and `remoteVersion` are read, and how the file is serialized.
 - How the target path is computed (from the title, the ID, or suite membership).

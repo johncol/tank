@@ -24,6 +24,9 @@ import { datadogTool } from "../datadog/tool.js";
  * @property {string} manifestHeader The comment block tank owns at the top
  *   of the tool's manifest.
  * @property {DomainVariable[]} domainVariables
+ * @property {string[]} openVariables The user variables (from the
+ *   credentials file) its kinds' `buildOpenUrl` reads to build web URLs,
+ *   for --open (e.g. "DATADOG_SITE"). Only the host, never a credential.
  * @property {() => any} createClient Creates the API client, reading the
  *   credentials. Called only once the flags are valid.
  *

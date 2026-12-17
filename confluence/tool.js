@@ -44,5 +44,6 @@ export const confluenceTool = {
         "The ID of the page or folder new pages are created under (--create only).",
     },
   ],
+  openVariables: ["CONFLUENCE_BASE_URL"],
   createClient: () => new ConfluenceClient(),
 };

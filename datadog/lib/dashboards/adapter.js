@@ -4,6 +4,7 @@ import {
   findReadOnlyDashboardFields,
 } from "./dashboard.js";
 import { createTitledFetchPath } from "../../../shared/slug.js";
+import { buildDatadogWebUrl } from "../web-url.js";
 
 const DASHBOARDS_PATH = "synced/dashboards";
 const DASHBOARD_FILE_EXTENSION = ".json";
@@ -25,11 +26,18 @@ export const dashboardAdapter = {
   kind: "dashboard",
   label: "Datadog dashboard",
   systemName: "Datadog",
-  actions: ["fetch", "pull", "push", "create", "delete"],
+  actions: ["fetch", "pull", "push", "create", "delete", "open"],
   allowsFileName: true,
   fileNameSuffix: DASHBOARD_FILE_EXTENSION,
   assignsIdOnCreate: true,
   usageNote: "Its ID is the dashboard ID.",
+
+  buildOpenUrl(entry, { DATADOG_SITE }) {
+    return buildDatadogWebUrl(
+      DATADOG_SITE,
+      `/dashboard/${encodeURIComponent(entry.id)}`
+    );
+  },
 
   async getRemote(client, id) {
     return client.getDashboard(id);

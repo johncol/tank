@@ -38,6 +38,10 @@ export function findCapabilityProblems(kinds) {
       requireCapabilities('the "delete" action', ["deleteRemote"]);
     }
 
+    if (adapter.actions.includes("open")) {
+      requireCapabilities('the "open" action', ["buildOpenUrl"]);
+    }
+
     if (adapter.allowsFileName) {
       requireCapabilities('"allowsFileName"', ["fileNameSuffix"]);
     }

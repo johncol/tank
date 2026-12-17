@@ -157,6 +157,72 @@ describe("runCli", () => {
     assert.equal(process.exitCode, 1);
   });
 
+  test("opens a tracked artifact without creating the client or saving", async () => {
+    silenceOutput();
+    const createClient = mock.fn();
+    const saveManifest = mock.fn(async () => {});
+    const openUrl = mock.fn(async () => {});
+    const originalSite = process.env.DATADOG_SITE;
+
+    process.env.DATADOG_SITE = "datadoghq.eu";
+
+    try {
+      const summary = await runCli({
+        kinds: DATADOG_KINDS,
+        command: "tank test",
+        rootDir: MISSING_ROOT_DIR,
+        openVariables: ["DATADOG_SITE"],
+        openUrl,
+        argv: ["--dashboards", "--open", "--name=home"],
+        createClient,
+        loadManifest: async () => ({
+          document: null,
+          entries: [
+            {
+              path: "synced/dashboards/home.json",
+              kind: "dashboard",
+              id: "d-1",
+            },
+          ],
+        }),
+        saveManifest,
+      });
+      const url = "https://app.datadoghq.eu/dashboard/d-1";
+
+      assert.equal(summary.ok, true);
+      assert.equal(summary.results[0].action, "open");
+      assert.equal(summary.results[0].message, `Opened ${url}`);
+      assert.deepEqual(openUrl.mock.calls[0].arguments, [url]);
+      assert.equal(createClient.mock.callCount(), 0);
+      assert.equal(saveManifest.mock.callCount(), 0);
+    } finally {
+      if (originalSite === undefined) {
+        delete process.env.DATADOG_SITE;
+      } else {
+        process.env.DATADOG_SITE = originalSite;
+      }
+    }
+  });
+
+  test("fails an untracked --id on --open without opening anything", async () => {
+    silenceOutput();
+    const openUrl = mock.fn(async () => {});
+
+    const summary = await runCli({
+      kinds: DATADOG_KINDS,
+      command: "tank test",
+      rootDir: MISSING_ROOT_DIR,
+      openUrl,
+      argv: ["--dashboards", "--open", "--id=unknown"],
+      createClient: mock.fn(),
+      loadManifest: async () => ({ document: null, entries: [] }),
+    });
+
+    assert.equal(summary.ok, false);
+    assert.match(summary.results[0].message, /ID unknown/);
+    assert.equal(openUrl.mock.callCount(), 0);
+  });
+
   test("fails an untracked parent on --create without creating the client", async () => {
     silenceOutput();
     const createClient = mock.fn();

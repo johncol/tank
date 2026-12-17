@@ -249,3 +249,18 @@ test("create fails when the body doesn't round-trip", async () => {
   assert.equal(fake.createCalls.length, 0);
   assert.equal(listManifestEntries(document).length, 0);
 });
+
+test("buildOpenUrl points at the page, whatever the base URL's trailing slash", () => {
+  for (const baseUrl of [
+    "https://example.atlassian.net/wiki",
+    "https://example.atlassian.net/wiki/",
+  ]) {
+    assert.equal(
+      pageAdapter.buildOpenUrl(
+        { id: PAGE_ID },
+        { CONFLUENCE_BASE_URL: baseUrl }
+      ),
+      "https://example.atlassian.net/wiki/pages/viewpage.action?pageId=123"
+    );
+  }
+});

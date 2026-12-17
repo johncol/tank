@@ -113,11 +113,7 @@ export function buildUsage({ command, kinds }) {
         describeParentFlag(parentFlag, kindDefinitions, kinds)
       )
     ),
-    formatUsageOption("--force", [
-      supportedActions.includes("create")
-        ? "Overrides the forceable checks. Not accepted with --create."
-        : "Overrides the forceable checks.",
-    ]),
+    formatUsageOption("--force", [describeForceFlag(supportedActions)]),
   ];
 
   const footerLines = [];
@@ -126,13 +122,23 @@ export function buildUsage({ command, kinds }) {
   );
 
   if (allEntriesActions.length > 0) {
+    const verb = allEntriesActions.length > 1 ? "run" : "runs";
+
     footerLines.push(
-      `${allEntriesActions.map((action) => `--${action}`).join(" and ")} without --id or --name ${allEntriesActions.length > 1 ? "run" : "runs"} on every tracked artifact of the kind.`
+      `${formatActionFlags(allEntriesActions)} without --id or --name ${verb} on every tracked artifact of the kind.`
     );
   }
 
-  if (supportedActions.includes("delete")) {
-    footerLines.push("--delete always needs --id or --name.");
+  const oneArtifactActions = supportedActions.filter(
+    (action) => action === "delete" || action === "open"
+  );
+
+  if (oneArtifactActions.length > 0) {
+    const verb = oneArtifactActions.length > 1 ? "need" : "needs";
+
+    footerLines.push(
+      `${formatActionFlags(oneArtifactActions)} always ${verb} --id or --name.`
+    );
   }
 
   return [
@@ -206,6 +212,32 @@ function describeParentFlag(parentFlag, kindDefinitions, kinds) {
   return [
     `With ${childFlags} --create: creates the artifact in the folder of the tracked ${parentKindFlags} artifact this names (matched like its --name), and adds it to that parent.`,
   ];
+}
+
+/**
+ * Describes --force in the usage text, naming the actions that reject it.
+ * @param {string[]} supportedActions
+ * @returns {string}
+ */
+function describeForceFlag(supportedActions) {
+  const rejectingActions = supportedActions.filter(
+    (action) => action === "create" || action === "open"
+  );
+
+  if (rejectingActions.length === 0) {
+    return "Overrides the forceable checks.";
+  }
+
+  return `Overrides the forceable checks. Not accepted with ${rejectingActions.map((action) => `--${action}`).join(" or ")}.`;
+}
+
+/**
+ * Joins actions as flags, e.g. "--pull and --push".
+ * @param {string[]} actions
+ * @returns {string}
+ */
+function formatActionFlags(actions) {
+  return actions.map((action) => `--${action}`).join(" and ");
 }
 
 /**

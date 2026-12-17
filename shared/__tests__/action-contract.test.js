@@ -17,6 +17,7 @@ import {
   pushOne,
   createOne,
   deleteOne,
+  openOne,
   runForEach,
 } from "../actions.js";
 import { listManifestEntries, removeManifestEntry } from "../manifest.js";
@@ -73,9 +74,25 @@ const FIXTURES = [
   pageContractFixture,
 ];
 
-const CONTRACT_ACTIONS = ["fetch", "pull", "push", "create", "delete"];
+const CONTRACT_ACTIONS = ["fetch", "pull", "push", "create", "delete", "open"];
 
-const ACTIONS_ON_ENTRIES = { pull: pullOne, push: pushOne, delete: deleteOne };
+// The host settings of every tool, as --open reads them from the user's
+// credentials file.
+const OPEN_VARIABLES = {
+  DATADOG_SITE: "datadoghq.com",
+  CONFLUENCE_BASE_URL: "https://example.atlassian.net/wiki",
+};
+
+const ACTIONS_ON_ENTRIES = {
+  pull: pullOne,
+  push: pushOne,
+  delete: deleteOne,
+  open: (adapter, _client, _document, entry) =>
+    openOne(adapter, entry, {
+      variables: OPEN_VARIABLES,
+      openUrl: async () => {},
+    }),
+};
 
 const RESULT_FIELDS = [
   "kind",
@@ -1077,6 +1094,64 @@ for (const fixture of FIXTURES) {
           assert.equal(result.status, "failed");
           assert.match(result.message, /changed since the last sync/);
           assert.deepEqual(findEntry(document, firstId), entry);
+        });
+      });
+    }
+
+    if (actions.includes("open")) {
+      describe("open", () => {
+        function open(entry, openUrl) {
+          return openOne(adapter, entry, {
+            variables: OPEN_VARIABLES,
+            openUrl,
+          });
+        }
+
+        test("opens the artifact's URL, changing nothing", async () => {
+          const entry = await track(firstId);
+          const manifestBefore = String(document);
+          const fileBefore = await readFile(resolve(entry.path), "utf8");
+          const openedUrls = [];
+
+          const results = await open(entry, async (url) => {
+            openedUrls.push(url);
+          });
+          const [result] = results;
+
+          assertWellFormed(results, kind);
+          assert.equal(result.status, "success", result.message);
+          assert.equal(result.action, "open");
+          assert.equal(openedUrls.length, 1);
+          assert.match(openedUrls[0], /^https:\/\//);
+          assert.ok(openedUrls[0].includes(encodeURIComponent(firstId)));
+          assert.equal(result.message, `Opened ${openedUrls[0]}`);
+          assert.equal(String(document), manifestBefore);
+          assert.equal(await readFile(resolve(entry.path), "utf8"), fileBefore);
+        });
+
+        test("opens artifacts the remote no longer has, since it never asks the remote", async () => {
+          const entry = await track(firstId);
+          fake.removeRemote(firstId);
+
+          const [result] = await open(entry, async () => {});
+
+          assert.equal(result.status, "success", result.message);
+        });
+
+        test("fails, with the URL, when the browser can't be launched", async () => {
+          const entry = await track(firstId);
+          let url;
+
+          const [result] = await open(entry, async (openedUrl) => {
+            url = openedUrl;
+            throw new Error("xdg-open not found");
+          });
+
+          assert.equal(result.status, "failed");
+          assert.equal(
+            result.message,
+            `Couldn't open ${url}: xdg-open not found`
+          );
         });
       });
     }

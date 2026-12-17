@@ -1,5 +1,6 @@
 import { markdownToAdf, adfToMarkdown } from "../markdown.js";
 import { normalizeMarkdown } from "../markdown-normalization.js";
+import { trimTrailingSlashes } from "../../../shared/url.js";
 import { createTitledFetchPath } from "../../../shared/slug.js";
 
 const PAGES_PATH = "synced";
@@ -101,7 +102,7 @@ export const pageAdapter = {
   kind: "page",
   label: "Confluence page",
   systemName: "Confluence",
-  actions: ["fetch", "pull", "push", "create", "delete"],
+  actions: ["fetch", "pull", "push", "create", "delete", "open"],
   allowsFileName: true,
   fileNameSuffix: ".md",
   assignsIdOnCreate: true,
@@ -113,6 +114,10 @@ export const pageAdapter = {
   // nested list missing its blank line -- even though none of it changes
   // what the page says. See normalizeMarkdown's doc comment for specifics.
   normalizeContent: normalizeMarkdown,
+
+  buildOpenUrl(entry, { CONFLUENCE_BASE_URL }) {
+    return `${trimTrailingSlashes(CONFLUENCE_BASE_URL)}/pages/viewpage.action?pageId=${encodeURIComponent(entry.id)}`;
+  },
 
   async getRemote(client, id) {
     return client.getPage(id);

@@ -1,6 +1,6 @@
 # tank
 
-`tank` keeps local files in sync with Confluence pages and Datadog artifacts. Every artifact supports the same five actions with the same flags, so once you know how `--push` works for a dashboard, you know how it works for a page.
+`tank` keeps local files in sync with Confluence pages and Datadog artifacts. Every artifact supports the same six actions with the same flags, so once you know how `--push` works for a dashboard, you know how it works for a page.
 
 It's named after the Matrix operator who loads programs in and pulls the crew out: push and pull.
 
@@ -74,6 +74,7 @@ Datadog needs a kind flag on every run, so tank never guesses one. Confluence on
 | `--push`   | Updates the remote from tracked files.                              | `--id`, `--name`, or neither for every tracked one of the kind |
 | `--create` | Creates the remote from a new file you wrote, then starts tracking. | `--id` or `--file-name`, depending on the kind (see below)     |
 | `--delete` | Deletes the remote, the file, and the manifest entry.               | `--id` or `--name` (never in bulk)                             |
+| `--open`   | Opens a tracked artifact in your browser.                           | `--id` or `--name` (never in bulk)                             |
 
 ### Flags
 
@@ -95,6 +96,8 @@ tank records a hash of each file (`contentHash`) and the remote's version (`remo
 | `--create` | The file is missing or already tracked, or a remote with the same ID or title already exists (use `--fetch`). | Not accepted                                            |
 | `--delete` | The file has unpushed edits, the remote changed, or the remote is already gone.                               | Overrides all three; a missing remote is only untracked |
 
+`--open` has no checks: it never touches the remote, the manifest, or any file, and it needs no API credentials, only `DATADOG_SITE` or `CONFLUENCE_BASE_URL`. It reports the URL it opened in `message` (`--force` isn't accepted).
+
 `--pull` and `--push` also fail when the remote is gone, and `--push` fails when the file is missing (pull restores it). Artifacts that changed on neither side are reported as `skipped`. In bulk runs, each artifact succeeds or fails on its own, and the manifest is saved after each one.
 
 ### Output
@@ -109,6 +112,7 @@ tank confluence --push --name=runbook
 tank datadog --monitors --pull
 tank datadog --dashboards --create --file-name=checkout-latency
 tank datadog --log-metrics --delete --id=mrt.example
+tank datadog --dashboards --open --name=dynamic-rendering
 tank dd -m --pull
 tank con -p --push --name=runbook
 ```

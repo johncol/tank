@@ -1,4 +1,5 @@
 import { requestJson } from "../../shared/http.js";
+import { trimTrailingSlashes } from "../../shared/url.js";
 import { USER_ENV_PATH, readUserVariables } from "../../shared/config.js";
 
 /**
@@ -22,7 +23,7 @@ function readDatadogConfig() {
   }
 
   return {
-    site: variables.DATADOG_SITE.replace(/\/+$/, ""),
+    site: trimTrailingSlashes(variables.DATADOG_SITE),
     apiKey: variables.DATADOG_API_KEY,
     appKey: variables.DATADOG_APP_KEY,
   };

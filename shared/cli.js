@@ -10,8 +10,9 @@ import {
   loadManifest as loadManifestFile,
   saveManifest as saveManifestFile,
 } from "./manifest.js";
-import { getProjectRoot } from "./config.js";
+import { getProjectRoot, readUserVariables } from "./config.js";
 import { getErrorMessage } from "./error.js";
+import { openUrl as openUrlInBrowser } from "./open-url.js";
 import {
   buildSummary,
   isHelpRequest,
@@ -25,8 +26,8 @@ import {
  * the shared action engine, prints exactly one JSON summary to stdout, and
  * sets the exit code. Every kind-specific rule comes from the selected
  * kind's adapter (`actions`, `allowsFileName`, `assignsIdOnCreate`,
- * `parent`, `findEntriesByName`), never from a branch on the kind
- * here.
+ * `parent`, `findEntriesByName`, `buildOpenUrl`), never from a branch on
+ * the kind here.
  *
  * @typedef {import("./actions.js").Adapter} Adapter
  * @typedef {import("./actions.js").AdapterDefinition} AdapterDefinition
@@ -116,11 +117,34 @@ export function selectEntryByName(adapter, kindEntries, name) {
 }
 
 /**
+ * Finds the tracked entry `--id` or `--name` selects, among entries of the
+ * adapter's kind.
+ *
+ * @param {AdapterDefinition} adapter
+ * @param {Object[]} entries
+ * @param {{ id?: string, name?: string }} selector
+ * @returns {{ entry: Object | undefined, message?: string }}
+ */
+function selectEntry(adapter, entries, { id, name }) {
+  const kindEntries = entries.filter((entry) => entry.kind === adapter.kind);
+
+  if (id !== undefined) {
+    return {
+      entry: findEntryById(kindEntries, adapter.kind, id),
+      message: `No sync-manifest.yaml entry found for ${adapter.kind} ID ${id}.`,
+    };
+  }
+
+  return selectEntryByName(adapter, kindEntries, /** @type {string} */ (name));
+}
+
+/**
  * Runs the selected action and returns its results.
  *
  * @param {CliOptions} options
  * @param {{ kinds: Object<string, KindDefinition>, rootDir: string,
- *   createClient: () => any,
+ *   createClient: () => any, openVariables: string[],
+ *   openUrl: (url: string) => Promise<void>,
  *   loadManifest: () => Promise<{ document: any, entries: Object[] }>,
  *   saveManifest: (document: any) => Promise<void> }} tool
  * @returns {Promise<Object[]>}
@@ -189,12 +213,33 @@ async function runAction(options, tool) {
       fileName,
       parent,
     });
+  } else if (action === "open") {
+    const selection = selectEntry(adapter, entries, { id, name });
+
+    if (!selection.entry) {
+      return [
+        actions.buildResult({
+          kind: adapter.kind,
+          id,
+          action,
+          status: "failed",
+          message: selection.message,
+        }),
+      ];
+    }
+
+    // Opens from the tracked entry alone: no client, no credentials, and
+    // nothing to save.
+    return actions.openOne(adapter, selection.entry, {
+      variables: readUserVariables(tool.openVariables),
+      openUrl: tool.openUrl,
+    });
   } else {
     const actionOne = {
       pull: actions.pullOne,
       push: actions.pushOne,
       delete: actions.deleteOne,
-    }[action];
+    }[/** @type {"pull" | "push" | "delete"} */ (action)];
 
     if (id === undefined && name === undefined) {
       // Saved after each artifact, so an interrupted bulk run keeps what
@@ -209,20 +254,7 @@ async function runAction(options, tool) {
         saveManifest
       );
     } else {
-      const kindEntries = entries.filter(
-        (entry) => entry.kind === adapter.kind
-      );
-      const selection =
-        id !== undefined
-          ? {
-              entry: findEntryById(kindEntries, adapter.kind, id),
-              message: `No sync-manifest.yaml entry found for ${adapter.kind} ID ${id}.`,
-            }
-          : selectEntryByName(
-              adapter,
-              kindEntries,
-              /** @type {string} */ (name)
-            );
+      const selection = selectEntry(adapter, entries, { id, name });
 
       if (!selection.entry) {
         return [
@@ -265,6 +297,11 @@ async function runAction(options, tool) {
  *   for the usage text, which is built from the kinds' capabilities.
  * @param {() => any} tool.createClient Creates the API client. Called only
  *   once the flags are valid, since it reads the credentials.
+ * @param {string[]} [tool.openVariables] The user variables the kinds'
+ *   `buildOpenUrl` reads (e.g. "DATADOG_SITE"). Read only by --open, from
+ *   the user's credentials file.
+ * @param {(url: string) => Promise<void>} [tool.openUrl] Opens a URL in the
+ *   browser. Defaults to the system's default browser.
  * @param {string} tool.rootDir The tool's folder, holding its manifest.
  *   Manifest paths are relative to it, so it's given to every adapter.
  * @param {() => Promise<{ document: any, entries: Object[] }>}
@@ -278,6 +315,8 @@ export async function runCli({
   kinds,
   command,
   createClient,
+  openVariables = [],
+  openUrl = openUrlInBrowser,
   rootDir,
   loadManifest = () => loadToolManifest(rootDir),
   saveManifest = (document) =>
@@ -300,6 +339,8 @@ export async function runCli({
       kinds,
       rootDir,
       createClient,
+      openVariables,
+      openUrl,
       loadManifest,
       saveManifest,
     });
@@ -337,6 +378,7 @@ export function runToolCli(tool, argv) {
     kinds: tool.kinds,
     command: `tank ${tool.name}`,
     createClient: tool.createClient,
+    openVariables: tool.openVariables,
     rootDir: path.join(getProjectRoot(), tool.name),
     argv,
   });

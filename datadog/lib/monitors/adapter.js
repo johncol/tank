@@ -5,6 +5,7 @@ import {
   READ_ONLY_MONITOR_FIELDS,
   findReadOnlyMonitorFields,
 } from "./monitor.js";
+import { buildDatadogWebUrl } from "../web-url.js";
 
 const MONITORS_PATH = "synced/monitors";
 
@@ -28,11 +29,18 @@ export const monitorAdapter = {
   kind: "monitor",
   label: "Datadog monitor",
   systemName: "Datadog",
-  actions: ["fetch", "pull", "push", "create", "delete"],
+  actions: ["fetch", "pull", "push", "create", "delete", "open"],
   allowsFileName: true,
   fileNameSuffix: ".json",
   assignsIdOnCreate: true,
   usageNote: "Its ID is the monitor ID.",
+
+  buildOpenUrl(entry, { DATADOG_SITE }) {
+    return buildDatadogWebUrl(
+      DATADOG_SITE,
+      `/monitors/${encodeURIComponent(entry.id)}`
+    );
+  },
 
   async getRemote(client, id) {
     return client.getMonitor(id);

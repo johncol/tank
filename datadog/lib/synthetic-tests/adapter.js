@@ -12,6 +12,7 @@ import {
 } from "./synthetic-test.js";
 import { READ_ONLY_SUITE_FIELDS } from "../synthetic-suites/synthetic-suite.js";
 import { buildTitledPath } from "../../../shared/slug.js";
+import { buildDatadogWebUrl } from "../web-url.js";
 
 async function findTestFolder(client, document, testId) {
   const parentSuites = await client.getSyntheticTestParentSuites(testId);
@@ -42,11 +43,18 @@ export const syntheticTestAdapter = {
   kind: "synthetic-test",
   label: "Datadog synthetic test",
   systemName: "Datadog",
-  actions: ["fetch", "pull", "push", "create", "delete"],
+  actions: ["fetch", "pull", "push", "create", "delete", "open"],
   allowsFileName: false,
   fileNameSuffix: ".json",
   assignsIdOnCreate: true,
   usageNote: "Its ID is the synthetic public ID.",
+
+  buildOpenUrl(entry, { DATADOG_SITE }) {
+    return buildDatadogWebUrl(
+      DATADOG_SITE,
+      `/synthetics/details/${encodeURIComponent(entry.id)}`
+    );
+  },
 
   async getRemote(client, id) {
     return client.getSyntheticTest(id);

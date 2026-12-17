@@ -110,6 +110,21 @@ describe("parseCliArguments", () => {
       "--force with --create",
       /--force isn't accepted with --create/,
     ],
+    [
+      "--dashboards --open --id=a --force",
+      "--force with --open",
+      /--force isn't accepted with --open/,
+    ],
+    [
+      "--dashboards --open --id=a --file-name=b",
+      "--file-name with --open",
+      /only accepted with --fetch/,
+    ],
+    [
+      "--dashboards --open",
+      "--open without a selector",
+      /requires --id or --name/,
+    ],
     ["--log-metrics --create", "--create without --id", /requires --id/],
     ["--dashboards --fetch", "--fetch without --id", /requires --id/],
     ["--dashboards --fetch --id=", "an empty --id", /--id needs a value/],

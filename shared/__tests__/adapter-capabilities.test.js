@@ -69,6 +69,15 @@ test("reports each capability another capability requires", () => {
   );
 });
 
+test("requires buildOpenUrl for the open action", () => {
+  const adapter = { ...COMPLETE_ADAPTER, actions: ["open"] };
+
+  assert.deepEqual(
+    findCapabilityProblems({ widget: { flag: "widgets", adapter } }),
+    ['widget: the "open" action requires "buildOpenUrl".']
+  );
+});
+
 test("reports a kind key that doesn't match the adapter's kind", () => {
   assert.deepEqual(
     findCapabilityProblems({

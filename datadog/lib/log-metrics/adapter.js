@@ -1,5 +1,6 @@
 import { formatJson } from "../../../shared/json.js";
 import { hashLogMetric, hasComputeChanged } from "./log-metric.js";
+import { buildDatadogWebUrl } from "../web-url.js";
 
 const LOG_METRICS_PATH = "synced/log-metrics";
 
@@ -21,9 +22,16 @@ export const logMetricAdapter = {
   kind: "log-metric",
   label: "Datadog log-based metric",
   systemName: "Datadog",
-  actions: ["fetch", "pull", "push", "create", "delete"],
+  actions: ["fetch", "pull", "push", "create", "delete", "open"],
   allowsFileName: false,
   usageNote: "Its ID is the metric name.",
+
+  buildOpenUrl(entry, { DATADOG_SITE }) {
+    return buildDatadogWebUrl(
+      DATADOG_SITE,
+      `/logs/metrics?search=${encodeURIComponent(entry.id)}`
+    );
+  },
 
   async getRemote(client, id) {
     return client.getLogMetric(id);

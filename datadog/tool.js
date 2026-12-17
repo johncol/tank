@@ -65,5 +65,6 @@ export const datadogTool = {
 `,
   // Everything Datadog needs is a credential (see DatadogClient).
   domainVariables: [],
+  openVariables: ["DATADOG_SITE"],
   createClient: () => new DatadogClient(),
 };
