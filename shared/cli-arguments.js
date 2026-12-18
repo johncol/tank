@@ -23,6 +23,7 @@ import { getErrorMessage } from "./error.js";
  * @property {string} [fileName]
  * @property {string} [parentName] The parent flag's value, with --create.
  * @property {boolean} force
+ * @property {string} [commitMessage] The auto-commit's message.
  */
 
 /** @type {Action[]} */
@@ -61,6 +62,7 @@ export function parseCliArguments(argv, kinds) {
     name: { type: "string" },
     "file-name": { type: "string" },
     force: { type: "boolean", default: false },
+    "commit-message": { type: "string" },
   };
 
   for (const action of ACTIONS) {
@@ -107,12 +109,21 @@ export function parseCliArguments(argv, kinds) {
   const name = /** @type {string | undefined} */ (values.name);
   const fileName = /** @type {string | undefined} */ (values["file-name"]);
   const force = Boolean(values.force);
+  const commitMessage = /** @type {string | undefined} */ (
+    values["commit-message"]
+  );
   const passedParentFlags = parentFlags.filter(
     (parentFlag) => values[parentFlag] !== undefined
   );
   const assignsId = action === "create" && Boolean(adapter.assignsIdOnCreate);
 
-  for (const flagName of ["id", "name", "file-name", ...parentFlags]) {
+  for (const flagName of [
+    "id",
+    "name",
+    "file-name",
+    "commit-message",
+    ...parentFlags,
+  ]) {
     const value = values[flagName];
 
     if (value !== undefined && String(value).trim() === "") {
@@ -162,6 +173,12 @@ export function parseCliArguments(argv, kinds) {
     throw new UsageError(`--force isn't accepted with --${action}.`);
   }
 
+  if (commitMessage !== undefined && action === "open") {
+    throw new UsageError(
+      "--commit-message isn't accepted with --open, which changes nothing."
+    );
+  }
+
   if (assignsId) {
     if (id !== undefined || name !== undefined) {
       throw new UsageError(
@@ -202,7 +219,16 @@ export function parseCliArguments(argv, kinds) {
       ? /** @type {string} */ (values[passedParentFlags[0]])
       : undefined;
 
-  return { action, adapter, id, name, fileName, parentName, force };
+  return {
+    action,
+    adapter,
+    id,
+    name,
+    fileName,
+    parentName,
+    force,
+    commitMessage,
+  };
 }
 
 /** Rewrites a kind's short flag, only when it's the first argument, to its

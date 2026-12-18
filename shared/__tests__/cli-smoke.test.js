@@ -196,6 +196,27 @@ describe("CLI smoke tests (outside a project root)", () => {
     }
   });
 
+  test("a tool command refuses an auto-commit value other than true or false", async () => {
+    await writeFile(
+      path.join(projectDir, "tank.env"),
+      "TANK_AUTO_COMMIT=yes\n",
+      "utf8"
+    );
+
+    try {
+      const { exitCode, stdout } = runTool("datadog", [
+        "--dashboards",
+        "--pull",
+      ]);
+      const summary = JSON.parse(stdout);
+
+      assert.equal(exitCode, 1);
+      assert.match(summary.error, /TANK_AUTO_COMMIT=yes.*true or false/);
+    } finally {
+      await writeFile(path.join(projectDir, "tank.env"), "", "utf8");
+    }
+  });
+
   test("a tool command refuses a tank.env holding a credential", async () => {
     await writeFile(
       path.join(projectDir, "tank.env"),

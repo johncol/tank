@@ -1,4 +1,5 @@
 import path from "node:path";
+import { AUTO_COMMIT_VARIABLE } from "../shared/config.js";
 import { USER_ENV_DISPLAY_PATH } from "./project-env.js";
 import { TOOLS } from "./tools.js";
 
@@ -29,9 +30,12 @@ CONVENTIONS.md. Run \`tank docs\` to see where they are.
 - Never edit a \`sync-manifest.yaml\` by hand.
 - tank owns the manifest headers and this block: \`tank upgrade\` rewrites
   them.
-- \`tank.env\` is committed and holds only domain settings. Credentials live
-  in \`${USER_ENV_DISPLAY_PATH}\`.
-- Sync commands never touch git: commit artifact changes yourself.
+- \`tank.env\` is committed and holds only project settings. Credentials
+  live in \`${USER_ENV_DISPLAY_PATH}\`.
+- When \`tank.env\` sets \`${AUTO_COMMIT_VARIABLE}=true\`, every sync command
+  that changes files commits them. Pass
+  \`--commit-message="<why you made the change>"\` to say why. Otherwise,
+  commit artifact changes yourself.
 - Run \`tank status\` to see local files that aren't synced yet.
 - After tank changes, run \`tank upgrade\` and review the diff.
 `;

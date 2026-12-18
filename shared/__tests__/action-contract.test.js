@@ -20,7 +20,10 @@ import {
   openOne,
   runForEach,
 } from "../actions.js";
+import { execFileSync } from "node:child_process";
+import { commitSyncedChanges } from "../commit.js";
 import { listManifestEntries, removeManifestEntry } from "../manifest.js";
+import { useIsolatedGit } from "./isolated-git.js";
 import { TOOLS } from "../../project/tools.js";
 import { dashboardContractFixture } from "../../datadog/lib/dashboards/__tests__/contract-fixture.js";
 import { logMetricContractFixture } from "../../datadog/lib/log-metrics/__tests__/contract-fixture.js";
@@ -146,6 +149,8 @@ function findEntry(document, id) {
   );
 }
 
+useIsolatedGit();
+
 test("every tool's adapter is run through the contract", () => {
   const coveredAdapters = FIXTURES.map((fixture) => fixture.adapter);
 
@@ -197,6 +202,32 @@ for (const fixture of FIXTURES) {
       assert.equal(result.status, "success", result.message);
       return findEntry(document, id);
     }
+
+    test("auto-commit leaves no synced change uncommitted", async () => {
+      const git = (...gitArguments) =>
+        execFileSync("git", gitArguments, {
+          cwd: adapter.rootDir,
+          encoding: "utf8",
+          stdio: "pipe",
+        });
+      const assertCommitted = (results) => {
+        assert.equal(
+          commitSyncedChanges(adapter.rootDir, results)?.status,
+          "success"
+        );
+        assert.equal(git("status", "--porcelain", "--untracked-files=all"), "");
+      };
+
+      git("init");
+      fake.addRemote(firstId);
+      assertCommitted(await call(fetchOne, document, firstId));
+
+      if (actions.includes("delete")) {
+        const entry = findEntry(document, firstId);
+
+        assertCommitted(await call(deleteOne, document, entry));
+      }
+    });
 
     test("declares only contract actions", () => {
       for (const action of actions) {

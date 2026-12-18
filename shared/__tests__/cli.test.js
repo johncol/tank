@@ -134,6 +134,67 @@ describe("runCli", () => {
     }
   });
 
+  test("commits the run's results with the given message when auto-commit is on", async () => {
+    silenceOutput();
+    const rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-cli-test-"));
+    const commitResult = { action: "commit", status: "success" };
+    const commitChanges = mock.fn(() => commitResult);
+
+    try {
+      await writeFile(path.join(rootDir, "sync-manifest.yaml"), "", "utf8");
+
+      const summary = await runCli({
+        kinds: DATADOG_KINDS,
+        command: "tank test",
+        rootDir,
+        argv: [
+          "--dashboards",
+          "--fetch",
+          "--id=abc-123",
+          "--commit-message=Track home",
+        ],
+        createClient: () => ({
+          getDashboard: async (id) => ({
+            id,
+            title: "Home",
+            modified_at: "2026-01-01T00:00:00.000Z",
+            widgets: [],
+          }),
+        }),
+        readAutoCommit: () => true,
+        commitChanges,
+      });
+
+      assert.equal(summary.ok, true, summary.results[0]?.message);
+      const [commitRootDir, results, message] =
+        commitChanges.mock.calls[0].arguments;
+      assert.equal(commitRootDir, rootDir);
+      assert.equal(results[0].action, "fetch");
+      assert.equal(message, "Track home");
+      assert.equal(summary.results.at(-1), commitResult);
+    } finally {
+      await rm(rootDir, { recursive: true, force: true });
+    }
+  });
+
+  test("rejects --commit-message when auto-commit is off, before loading the manifest", async () => {
+    silenceOutput();
+    const loadManifest = mock.fn();
+
+    const summary = await runCli({
+      kinds: DATADOG_KINDS,
+      command: "tank test",
+      rootDir: MISSING_ROOT_DIR,
+      argv: ["--dashboards", "--pull", "--commit-message=Update"],
+      createClient: mock.fn(),
+      loadManifest,
+    });
+
+    assert.equal(summary.ok, false);
+    assert.match(summary.error, /--commit-message needs TANK_AUTO_COMMIT=true/);
+    assert.equal(loadManifest.mock.callCount(), 0);
+  });
+
   test("fails an untracked --name without creating the client", async () => {
     silenceOutput();
     const createClient = mock.fn();
@@ -157,11 +218,12 @@ describe("runCli", () => {
     assert.equal(process.exitCode, 1);
   });
 
-  test("opens a tracked artifact without creating the client or saving", async () => {
+  test("opens a tracked artifact without creating the client, saving, or committing", async () => {
     silenceOutput();
     const createClient = mock.fn();
     const saveManifest = mock.fn(async () => {});
     const openUrl = mock.fn(async () => {});
+    const commitChanges = mock.fn();
     const originalSite = process.env.DATADOG_SITE;
 
     process.env.DATADOG_SITE = "datadoghq.eu";
@@ -175,6 +237,8 @@ describe("runCli", () => {
         openUrl,
         argv: ["--dashboards", "--open", "--name=home"],
         createClient,
+        readAutoCommit: () => true,
+        commitChanges,
         loadManifest: async () => ({
           document: null,
           entries: [
@@ -195,6 +259,7 @@ describe("runCli", () => {
       assert.deepEqual(openUrl.mock.calls[0].arguments, [url]);
       assert.equal(createClient.mock.callCount(), 0);
       assert.equal(saveManifest.mock.callCount(), 0);
+      assert.equal(commitChanges.mock.callCount(), 0);
     } finally {
       if (originalSite === undefined) {
         delete process.env.DATADOG_SITE;

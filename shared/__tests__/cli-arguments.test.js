@@ -174,6 +174,11 @@ describe("parseCliArguments", () => {
       "an empty parent flag",
       /--suite needs a value/,
     ],
+    [
+      "--dashboards --open --name=a --commit-message=b",
+      "--commit-message with --open",
+      /--commit-message isn't accepted with --open/,
+    ],
   ];
 
   for (const [argumentsText, description, expectedMessage] of invalidCommands) {

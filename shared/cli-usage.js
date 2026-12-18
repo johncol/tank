@@ -5,6 +5,7 @@ import {
   formatFlags,
   listParentFlags,
 } from "./cli-arguments.js";
+import { AUTO_COMMIT_VARIABLE, PROJECT_ENV_FILE_NAME } from "./config.js";
 import { wrapText } from "./wrap-text.js";
 
 /**
@@ -60,6 +61,7 @@ export function buildUsage({ command, kinds }) {
     ...(takesFileName ? ["[--file-name=<kebab-case-name>]"] : []),
     ...parentFlags.map((parentFlag) => `[--${parentFlag}=<name>]`),
     "[--force]",
+    "[--commit-message=<message>]",
   ].join(" ");
 
   const kindHeading = isSingleKind
@@ -114,6 +116,9 @@ export function buildUsage({ command, kinds }) {
       )
     ),
     formatUsageOption("--force", [describeForceFlag(supportedActions)]),
+    formatUsageOption("--commit-message=<message>", [
+      describeCommitMessageFlag(supportedActions),
+    ]),
   ];
 
   const footerLines = [];
@@ -229,6 +234,21 @@ function describeForceFlag(supportedActions) {
   }
 
   return `Overrides the forceable checks. Not accepted with ${rejectingActions.map((action) => `--${action}`).join(" or ")}.`;
+}
+
+/**
+ * Describes --commit-message in the usage text.
+ * @param {string[]} supportedActions
+ * @returns {string}
+ */
+function describeCommitMessageFlag(supportedActions) {
+  const description = `The message of the commit tank makes when ${PROJECT_ENV_FILE_NAME} sets ${AUTO_COMMIT_VARIABLE}=true. Defaults to one describing the changes.`;
+
+  if (!supportedActions.includes("open")) {
+    return description;
+  }
+
+  return `${description} Not accepted with --open.`;
 }
 
 /**

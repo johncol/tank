@@ -36,7 +36,7 @@ It's named after the Matrix operator who loads programs in and pulls the crew ou
 A project is a folder, usually its own git repo, that holds the synced files. tank always runs on the current folder and never searches parent folders.
 
 ```
-tank.env               # domain settings (committed)
+tank.env               # project settings (committed)
 confluence/
   sync-manifest.yaml   # which file maps to which page
   synced/              # markdown files
@@ -45,7 +45,10 @@ datadog/
   synced/              # JSON files, one folder per kind
 ```
 
-`tank.env` holds only domain settings: `CONFLUENCE_SPACE_ID` and `CONFLUENCE_PARENT_ID`, which say where `tank confluence --create` puts new pages. tank refuses to run if `tank.env` sets anything else, such as a credential.
+`tank.env` holds only project settings. tank refuses to run if it sets anything else, such as a credential:
+
+- `CONFLUENCE_SPACE_ID` and `CONFLUENCE_PARENT_ID` say where `tank confluence --create` puts new pages.
+- `TANK_AUTO_COMMIT=true` makes every sync command commit the files it changed (see [Commits](#commits)). Leave it empty or `false` to commit yourself.
 
 | Command        | What it does                                                                                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -82,6 +85,7 @@ Datadog needs a kind flag on every run, so tank never guesses one. Confluence on
 - `--name=<name>`: a **tracked** artifact's file name, with or without its extension.
 - `--file-name=<kebab-case>`: names the new file on `--fetch` (optional, when the kind allows it) or `--create` (required when the remote assigns the ID).
 - `--force`: overrides the safety checks below for the selected artifact only.
+- `--commit-message=<message>`: the commit's message, when `TANK_AUTO_COMMIT=true`. Not accepted with `--open`.
 - `--help`: prints usage. Works anywhere, offline.
 
 ### Safety checks
@@ -100,9 +104,15 @@ tank records a hash of each file (`contentHash`) and the remote's version (`remo
 
 `--pull` and `--push` also fail when the remote is gone, and `--push` fails when the file is missing (pull restores it). Artifacts that changed on neither side are reported as `skipped`. In bulk runs, each artifact succeeds or fails on its own, and the manifest is saved after each one.
 
+### Commits
+
+With `TANK_AUTO_COMMIT=true` in `tank.env`, a run that changes files commits them: only the synced files and the tool's manifest, so anything else you staged or edited stays out. The default message describes the change, e.g. `confluence page synced/runbook.md was pushed`. Pass `--commit-message="Add the rollback section"` to say why instead.
+
+If the commit fails (e.g. a pre-commit hook rejects it), the sync still happened: the run fails with a `commit` result saying why, and you commit the files yourself.
+
 ### Output
 
-Every run prints one JSON summary to stdout and exits `1` if anything failed. Each result holds `kind`, `id`, `path`, `action`, and `status` (`success`, `skipped`, or `failed`), plus `remoteVersion`, `message`, and `movedFrom` when they apply. Usage and errors go to stderr.
+Every run prints one JSON summary to stdout and exits `1` if anything failed. Each result holds `kind`, `id`, `path`, `action` (or `commit` for the auto-commit), and `status` (`success`, `skipped`, or `failed`), plus `remoteVersion`, `message`, and `movedFrom` when they apply. Usage and errors go to stderr.
 
 ### Examples
 

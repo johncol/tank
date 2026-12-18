@@ -78,3 +78,17 @@ export function readProjectEnvironment(rootDir = getProjectRoot()) {
     readFileSync(path.join(rootDir, PROJECT_ENV_FILE_NAME), "utf8")
   );
 }
+
+/** The tank.env setting that makes sync commands commit their changes. */
+export const AUTO_COMMIT_VARIABLE = "TANK_AUTO_COMMIT";
+
+/** The values the auto-commit setting accepts. Empty means off. */
+export const AUTO_COMMIT_VALUES = ["", "true", "false"];
+
+/**
+ * @param {string} [rootDir] Defaults to the project root.
+ * @returns {boolean} Whether the project's tank.env turns auto-commit on.
+ */
+export function isAutoCommitEnabled(rootDir = getProjectRoot()) {
+  return readProjectEnvironment(rootDir)[AUTO_COMMIT_VARIABLE] === "true";
+}

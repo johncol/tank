@@ -6,7 +6,7 @@ import { applyManagedBlock } from "./managed-block.js";
 import { MANAGED_FILES } from "./managed-files.js";
 import { MIGRATIONS, runMigrations } from "./migrations.js";
 import { runProjectCommand } from "./project-command.js";
-import { appendMissingDomainVariables } from "./project-env.js";
+import { appendMissingProjectSettings } from "./project-env.js";
 import { writeProjectFile } from "./project-file.js";
 import { TOOLS } from "./tools.js";
 
@@ -14,7 +14,7 @@ const USAGE = `Usage: tank upgrade
 
 Brings the current project up to date with this version of tank: runs the
 migrations it needs, and adds or refreshes the tools' folders and manifest
-headers, the tank blocks in AGENTS.md and README.md, and the domain settings
+headers, the tank blocks in AGENTS.md and README.md, and the project settings
 in tank.env. Never deletes anything, and never commits. Takes no arguments.`;
 
 /**
@@ -36,7 +36,7 @@ export async function runUpgrade(argv) {
  * 2. makes sure every tool has its folder and manifest, with tank's
  *    current header (entries are never touched);
  * 3. puts tank's current block in AGENTS.md and README.md;
- * 4. adds the domain settings tank.env doesn't mention yet (it never
+ * 4. adds the project settings tank.env doesn't mention yet (it never
  *    creates tank.env: that's "tank init"'s job).
  * "tank init" runs it too, so both commands always agree.
  *
@@ -92,7 +92,7 @@ export async function upgradeProject(
         relativePath: PROJECT_ENV_FILE_NAME,
         action,
         buildContent: (currentContent) =>
-          appendMissingDomainVariables(
+          appendMissingProjectSettings(
             /** @type {string} */ (currentContent),
             TOOLS
           ),

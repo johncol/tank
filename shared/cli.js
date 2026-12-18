@@ -10,7 +10,14 @@ import {
   loadManifest as loadManifestFile,
   saveManifest as saveManifestFile,
 } from "./manifest.js";
-import { getProjectRoot, readUserVariables } from "./config.js";
+import { commitSyncedChanges } from "./commit.js";
+import {
+  AUTO_COMMIT_VARIABLE,
+  PROJECT_ENV_FILE_NAME,
+  getProjectRoot,
+  isAutoCommitEnabled,
+  readUserVariables,
+} from "./config.js";
 import { getErrorMessage } from "./error.js";
 import { openUrl as openUrlInBrowser } from "./open-url.js";
 import {
@@ -309,6 +316,12 @@ async function runAction(options, tool) {
  * @param {(document: any) => Promise<void>} [tool.saveManifest] Defaults
  *   to saving the manifest in `rootDir`.
  * @param {string[]} [tool.argv] Defaults to the process's arguments.
+ * @param {() => boolean} [tool.readAutoCommit] Whether to commit the
+ *   files a successful run changed (the project's TANK_AUTO_COMMIT). Read
+ *   only once the flags are parsed, so --help works outside a project.
+ * @param {(rootDir: string, results: Object[], message?: string) =>
+ *   Object | undefined} [tool.commitChanges] Commits the run's changes and
+ *   returns the commit's result. Defaults to committing with git.
  * @returns {Promise<Summary>}
  */
 export async function runCli({
@@ -322,6 +335,8 @@ export async function runCli({
   saveManifest = (document) =>
     saveManifestFile(document, path.join(rootDir, MANIFEST_FILE_NAME)),
   argv = process.argv.slice(2),
+  readAutoCommit = () => false,
+  commitChanges = commitSyncedChanges,
 }) {
   assertValidCapabilities(kinds);
 
@@ -335,6 +350,14 @@ export async function runCli({
 
   try {
     const options = parseCliArguments(argv, kinds);
+    const autoCommit = readAutoCommit();
+
+    if (options.commitMessage !== undefined && !autoCommit) {
+      throw new UsageError(
+        `--commit-message needs ${AUTO_COMMIT_VARIABLE}=true in ${PROJECT_ENV_FILE_NAME}.`
+      );
+    }
+
     const results = await runAction(options, {
       kinds,
       rootDir,
@@ -344,6 +367,18 @@ export async function runCli({
       loadManifest,
       saveManifest,
     });
+
+    if (autoCommit && options.action !== "open") {
+      const commitResult = commitChanges(
+        rootDir,
+        results,
+        options.commitMessage
+      );
+
+      if (commitResult) {
+        results.push(commitResult);
+      }
+    }
 
     summary = buildSummary(results);
   } catch (error) {
@@ -381,5 +416,6 @@ export function runToolCli(tool, argv) {
     openVariables: tool.openVariables,
     rootDir: path.join(getProjectRoot(), tool.name),
     argv,
+    readAutoCommit: () => isAutoCommitEnabled(),
   });
 }

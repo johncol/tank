@@ -1,4 +1,4 @@
-import { after, before, beforeEach, afterEach, test } from "node:test";
+import { beforeEach, afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -6,6 +6,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import os from "node:os";
 import path from "node:path";
+import { useIsolatedGit } from "../../shared/__tests__/isolated-git.js";
 import { initProject } from "../init.js";
 
 const TANK_BIN_PATH = path.resolve(
@@ -16,19 +17,6 @@ const TANK_BIN_PATH = path.resolve(
   "tank.js"
 );
 
-/**
- * Isolates git from the user's config (identity, signing, hooks), so
- * commits work the same on every machine.
- */
-const GIT_ENVIRONMENT = {
-  GIT_CONFIG_GLOBAL: "/dev/null",
-  GIT_CONFIG_NOSYSTEM: "1",
-  GIT_AUTHOR_NAME: "Tank Test",
-  GIT_AUTHOR_EMAIL: "tank-test@example.com",
-  GIT_COMMITTER_NAME: "Tank Test",
-  GIT_COMMITTER_EMAIL: "tank-test@example.com",
-};
-
 const PROJECT_FILES = [
   ".gitignore",
   "AGENTS.md",
@@ -38,25 +26,9 @@ const PROJECT_FILES = [
   "tank.env",
 ];
 
-let previousEnvironment;
+useIsolatedGit();
+
 let rootDir;
-
-before(() => {
-  previousEnvironment = Object.fromEntries(
-    Object.keys(GIT_ENVIRONMENT).map((name) => [name, process.env[name]])
-  );
-  Object.assign(process.env, GIT_ENVIRONMENT);
-});
-
-after(() => {
-  for (const [name, value] of Object.entries(previousEnvironment)) {
-    if (value === undefined) {
-      delete process.env[name];
-    } else {
-      process.env[name] = value;
-    }
-  }
-});
 
 beforeEach(async () => {
   rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-init-"));

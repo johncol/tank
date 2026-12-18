@@ -6,7 +6,7 @@ New actions, flags, or kinds must follow this contract and update it first if it
 
 ## Terms
 
-- **Project**: a folder with a `tank.env` (its domain settings) and one folder per tool, each holding the tool's `sync-manifest.yaml` and synced files.
+- **Project**: a folder with a `tank.env` (its project settings) and one folder per tool, each holding the tool's `sync-manifest.yaml` and synced files.
 - **Project root**: the folder tank runs from. Always the current folder: tank never searches parent folders.
 - **Tool**: `confluence` or `datadog`, each registered in `project/tools.js`.
 - **Kind**: what an artifact is: `page` (Confluence), `dashboard`, `log-metric`, `monitor`, `synthetic-test`, `synthetic-suite` (Datadog).
@@ -33,7 +33,7 @@ Only tank writes the manifest. Editing an entry by hand changes nothing remotely
 `tank confluence` and `tank datadog` are thin: each tool's `<tool>/tool.js` declares its kinds and client, and `runCli` in `shared/cli.js` parses, validates, dispatches, and prints the summary the same way for every tool, on the tool's folder and its manifest. Validation comes from the selected kind's adapter (`actions`, `allowsFileName`, `findEntriesByName`), never from a branch on the kind. The usage text comes from the same capabilities: `runCli` builds each kind's lines from its kind flag and adapter, so the tools never restate them. Before anything else, `runCli` checks that each adapter declares the capabilities its others depend on (e.g. `create` needs `buildCreatePath` and `createRemote`; see `shared/adapter-capabilities.js`), and throws if one is missing. What the capabilities can't say (e.g. what the ID is, or how `findEntriesByName` matches) goes in the adapter's optional `usageNote`. Every flag is validated before the manifest, the credentials, or the network are touched.
 
 - `--help` (or `-h`) prints the command's usage text to stderr and a successful empty summary to stdout, and exits 0, whatever else is passed. It works for `tank` itself and every command, outside a project root too, and never touches the manifest, the credentials, or the network.
-- Tool commands run only at a project root. That's checked before anything else, flags included (except `--help`): a folder without a `tank.env`, or a `tank.env` that sets anything but the tools' domain settings, fails the run, with the reason on stderr.
+- Tool commands run only at a project root. That's checked before anything else, flags included (except `--help`): a folder without a `tank.env`, or a `tank.env` that sets anything but `TANK_AUTO_COMMIT` (`true`, `false`, or empty) and the tools' domain settings, fails the run, with the reason on stderr.
 - A tool whose manifest is missing (e.g. in a project initialized before the tool was added to tank) fails the run, asking to run `tank upgrade`, before the credentials or the network are touched.
 - Exactly one action flag per run (`--fetch`, `--pull`, `--push`, `--create`, `--delete`, `--open`). An action the kind's adapter doesn't support is rejected.
 - A tool with several kinds (Datadog) takes exactly one kind flag (`--dashboards`, `--log-metrics`, `--monitors`, `--synthetic-tests`, `--synthetic-suites`), so an omitted flag never defaults to a kind. A tool with a single kind (Confluence) doesn't need one: `--pages` is accepted but optional.
@@ -48,6 +48,7 @@ Only tank writes the manifest. Editing an entry by hand changes nothing remotely
 
 - A parent flag (e.g. `--suite=<suite-folder>`) creates the artifact inside a tracked parent artifact, with `--create` only, for kinds whose adapter declares a `parent`. It matches the parent the same way the parent kind's `--name` does. Leave it out to create the artifact without a parent.
 - `--force` overrides the checks marked _forceable_ below, for the named artifact only. It never carries over to other artifacts an action touches (e.g. tests fetched by a suite pull). `--create` and `--open` reject it.
+- `--commit-message=<message>` is the message of the commit a run makes when auto-commit is on (see "Commits"). It's rejected when auto-commit is off, and with `--open`.
 - Pass `--id` or `--name`, not both. `--pull` and `--push` without either run on every tracked artifact of the kind. `--delete` and `--open` need one, so they never delete or open in bulk.
 - Unknown flags and positional arguments are rejected.
 
@@ -136,19 +137,30 @@ Every run prints exactly one JSON summary to stdout, and exits 0 when every resu
 
 Every result has the same fields:
 
-| Field           | Holds                                                                                                                 |
-| --------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `kind`          | The artifact's kind.                                                                                                  |
-| `id`            | The remote ID, when known.                                                                                            |
-| `path`          | The local path, when known.                                                                                           |
-| `action`        | `fetch`, `pull`, `push`, `create`, `delete`, or `open` (`init`, `upgrade`, `status`, or `docs` for project commands). |
-| `status`        | `success`, `skipped` (nothing needed to change), or `failed`.                                                         |
-| `remoteVersion` | The `remoteVersion` now tracked, when known.                                                                          |
-| `message`       | Why it failed, a follow-up step the user should take (e.g. pull a suite's tests), or the URL `--open` opened.         |
-| `movedFrom`     | The previous path, only when a pull moved the file.                                                                   |
-| `state`         | Only from `tank status`: `modified`, `missing`, or `untracked`.                                                       |
+| Field           | Holds                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`          | The artifact's kind.                                                                                                            |
+| `id`            | The remote ID, when known.                                                                                                      |
+| `path`          | The local path, when known.                                                                                                     |
+| `action`        | `fetch`, `pull`, `push`, `create`, `delete`, `open`, or `commit` (`init`, `upgrade`, `status`, or `docs` for project commands). |
+| `status`        | `success`, `skipped` (nothing needed to change), or `failed`.                                                                   |
+| `remoteVersion` | The `remoteVersion` now tracked, when known.                                                                                    |
+| `message`       | Why it failed, a follow-up step the user should take (e.g. pull a suite's tests), or the URL `--open` opened.                   |
+| `movedFrom`     | The previous path, only when a pull moved the file.                                                                             |
+| `state`         | Only from `tank status`: `modified`, `missing`, or `untracked`.                                                                 |
 
 An action returns its own artifact's result first, followed by one result for every other artifact it fetched or updated along the way.
+
+## Commits
+
+When the project's `tank.env` sets `TANK_AUTO_COMMIT=true`, a sync run that changed files commits them, once the manifest is saved. Empty or `false` turns it off, and the run never touches git. Any other value fails the run (see "Commands").
+
+- The commit holds only the files of the run's `success` results (a moved file's old path too) and the tool's manifest. Anything else already staged stays staged, and other local edits stay uncommitted.
+- Its message is `--commit-message`, or by default one describing the changes: `datadog monitor synced/monitors/cpu.json was pulled`. When several artifacts changed, the subject counts them and the body lists each one.
+- A run that changed no file (all `skipped` or `failed`, or `--open`) makes no commit.
+- The commit adds a result, without a `kind` or `path`: `success` with the commit ID in `message`, or `failed` (the changes are synced, but not committed) with the reason.
+
+Kinds can't change any of this: it runs in `runCli` (through `shared/commit.js`), the same way for every kind.
 
 ## What kinds may do differently
 
@@ -171,7 +183,7 @@ They don't act on artifacts, so they take no action or kind flags (only `--help`
 2. Runs `git init`, unless the folder is already inside a git repo.
 3. Adds `.env` and `.DS_Store` to `.gitignore` if missing.
 4. Runs the `upgrade` steps.
-5. Writes `tank.env` (a commented placeholder per domain setting).
+5. Writes `tank.env` (a commented placeholder per project setting).
 6. Commits only the files it created or changed.
 7. Prints a banner to stderr when every step succeeded (green on a color terminal, plain otherwise).
 
@@ -180,9 +192,9 @@ They don't act on artifacts, so they take no action or kind flags (only `--help`
 1. Runs pending migrations.
 2. Creates missing tool folders and manifests.
 3. Rewrites what tank owns: manifest header comments, and the block between `<!-- tank:start -->` and `<!-- tank:end -->` in the project's `AGENTS.md` and `README.md`.
-4. Appends commented placeholders for new domain settings to `tank.env`.
+4. Appends commented placeholders for new project settings to `tank.env`.
 
-Only `init` touches git. Sync commands and `upgrade` never do.
+Only `init`, and sync commands when auto-commit is on (see "Commits"), touch git. `upgrade` never does.
 
 `tank status` runs only at a project root, and never reads credentials or calls a remote. It reports, as `success` results with a `state`, every file that differs from its tool's manifest: `modified` (content doesn't match `contentHash`), `missing` (tracked, but no file), or `untracked` (in the tool's folder, in no manifest; hidden files are ignored). In-sync files are left out. A tool without a manifest gets a `failed` result asking to run `tank upgrade`, and the other tools are still checked.
 

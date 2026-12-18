@@ -3,11 +3,11 @@ import path from "node:path";
 import { PROJECT_ENV_FILE_NAME } from "../shared/config.js";
 import { getErrorMessage } from "../shared/error.js";
 import { MANIFEST_FILE_NAME } from "../shared/manifest.js";
-import { isInsideGitWorkTree, runGit } from "./git.js";
+import { isInsideGitWorkTree, runGit } from "../shared/git.js";
 import { runProjectCommand } from "./project-command.js";
 import {
   PROJECT_ENV_HEADER,
-  appendMissingDomainVariables,
+  appendMissingProjectSettings,
 } from "./project-env.js";
 import { appendOnNewLine, writeProjectFile } from "./project-file.js";
 import { TOOLS } from "./tools.js";
@@ -82,7 +82,7 @@ function printBanner() {
  * 3. adds the lines .gitignore needs;
  * 4. runs the same steps as "tank upgrade" (folders, manifests, AGENTS.md
  *    and README.md);
- * 5. writes tank.env, with every tool's domain settings left empty;
+ * 5. writes tank.env, with every project setting left empty;
  * 6. commits.
  *
  * @param {string} rootDir The folder to make a project root.
@@ -125,7 +125,7 @@ export async function initProject(rootDir, { results = [] } = {}) {
       relativePath: PROJECT_ENV_FILE_NAME,
       action: ACTION,
       buildContent: () =>
-        appendMissingDomainVariables(PROJECT_ENV_HEADER, TOOLS),
+        appendMissingProjectSettings(PROJECT_ENV_HEADER, TOOLS),
     })
   );
 

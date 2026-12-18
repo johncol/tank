@@ -126,8 +126,9 @@ test("upgrade fails a file with malformed markers, leaves it as is, and still up
   assert.equal(findResult(results, "tank.env").status, "success");
 });
 
-test("upgrade appends only the domain variables tank.env doesn't mention, even commented out", async () => {
-  const content = "# Mine.\n# CONFLUENCE_SPACE_ID=123\n";
+test("upgrade appends only the project settings tank.env doesn't mention, even commented out", async () => {
+  const content =
+    "# Mine.\n# TANK_AUTO_COMMIT=true\n# CONFLUENCE_SPACE_ID=123\n";
   await writeFile(path.join(rootDir, "tank.env"), content, "utf8");
 
   const parentVariable = CONFLUENCE_TOOL.domainVariables.find(

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { getErrorMessage } from "../shared/error.js";
+import { getErrorMessage } from "./error.js";
 
 /**
  * Runs a git command in the given folder, never through a shell.
