@@ -175,7 +175,9 @@ Declared in the kind's adapter, and covered by the contract tests:
 
 ## Project commands: `init`, `upgrade`, `status`, and `docs`
 
-They don't act on artifacts, so they take no action or kind flags (only `--help`). They print the same JSON summary, with one result per file they check (`skipped` when it needed no change), one per migration that ran, and, for `init`, one per git step (without a `path`). Each holds `path`, `action` (`init` or `upgrade`), `status`, and, when useful, `message`.
+They don't act on artifacts, so they take no action or kind flags (only `--help`, plus `init`'s setting flags). They print the same JSON summary, with one result per file they check (`skipped` when it needed no change), one per migration that ran, and, for `init`, one per git step (without a `path`). Each holds `path`, `action` (`init` or `upgrade`), `status`, and, when useful, `message`.
+
+`tank init` takes one flag per project setting, named after it in kebab case: `--tank-auto-commit` sets `TANK_AUTO_COMMIT=true`, and each tool domain setting takes a value (e.g. `--confluence-space-id=<value>`). Values may only hold letters, digits, `.`, `_`, and `-`, since they're written unquoted. An unknown flag, an invalid value, or a positional argument fails the run before anything is written.
 
 `tank init`:
 
@@ -183,7 +185,7 @@ They don't act on artifacts, so they take no action or kind flags (only `--help`
 2. Runs `git init`, unless the folder is already inside a git repo.
 3. Adds `.env` and `.DS_Store` to `.gitignore` if missing.
 4. Runs the `upgrade` steps.
-5. Writes `tank.env` (a commented placeholder per project setting).
+5. Writes `tank.env` (a commented line per project setting, set to its flag's value, or empty).
 6. Commits only the files it created or changed.
 7. Prints a banner to stderr when every step succeeded (green on a color terminal, plain otherwise).
 

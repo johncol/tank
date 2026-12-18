@@ -1,5 +1,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { parseArgs } from "node:util";
+import { UsageError } from "../shared/cli-arguments.js";
 import { PROJECT_ENV_FILE_NAME } from "../shared/config.js";
 import { getErrorMessage } from "../shared/error.js";
 import { MANIFEST_FILE_NAME } from "../shared/manifest.js";
@@ -8,18 +10,31 @@ import { runProjectCommand } from "./project-command.js";
 import {
   PROJECT_ENV_HEADER,
   appendMissingProjectSettings,
+  getSettingFlag,
+  listProjectSettings,
 } from "./project-env.js";
 import { appendOnNewLine, writeProjectFile } from "./project-file.js";
 import { TOOLS } from "./tools.js";
 import { upgradeProject } from "./upgrade.js";
 
-const USAGE = `Usage: tank init
+const PROJECT_SETTINGS = listProjectSettings(TOOLS);
+
+/**
+ * Setting values are written unquoted to tank.env, so they're limited to
+ * characters dotenv reads back as written.
+ */
+const SETTING_VALUE_PATTERN = /^[\w.-]*$/;
+
+const USAGE = `Usage: tank init [flags]
 
 Makes the current folder a tank project: creates tank.env, .gitignore, each
 tool's folder and manifest, and the tank blocks in AGENTS.md and README.md,
 then commits them (running "git init" first when the folder isn't in a git
 repository). Refuses a folder that's already a project: use "tank upgrade"
-there. Takes no arguments.`;
+there.
+
+Flags (each sets its tank.env setting, which is otherwise left empty):
+${formatSettingsUsage()}`;
 
 const ACTION = "init";
 
@@ -51,14 +66,125 @@ export async function runInit(argv) {
   return runProjectCommand({
     argv,
     usage: USAGE,
-    run: async (rootDir, results) => {
-      await initProject(rootDir, { results });
+    parseArguments: parseInitArguments,
+    run: async (rootDir, results, settingValues) => {
+      await initProject(rootDir, { results, settingValues });
 
       if (results.every((result) => result.status !== "failed")) {
         printBanner();
       }
     },
   });
+}
+
+/**
+ * @returns {string} One line per project setting flag, with what it sets,
+ *   for the usage text.
+ */
+function formatSettingsUsage() {
+  const lines = PROJECT_SETTINGS.map((setting) => {
+    const flag = getSettingFlag(setting);
+
+    if (setting.isBooleanFlag) {
+      return {
+        flagUsage: `--${flag}`,
+        description: `Sets ${setting.name}=true.`,
+      };
+    }
+
+    return {
+      flagUsage: `--${flag}=<value>`,
+      description: `Sets ${setting.name}.`,
+    };
+  });
+  const flagColumnWidth = Math.max(
+    ...lines.map((line) => line.flagUsage.length)
+  );
+
+  return lines
+    .map(
+      (line) =>
+        `  ${line.flagUsage.padEnd(flagColumnWidth)}  ${line.description}`
+    )
+    .join("\n");
+}
+
+/**
+ * Parses "tank init"'s flags: one per project setting, named after it
+ * (e.g. --confluence-space-id for CONFLUENCE_SPACE_ID).
+ *
+ * @param {string[]} argv The arguments after "init".
+ * @returns {Record<string, string>} The value of each setting given a flag,
+ *   keyed by setting name.
+ * @throws {UsageError} On an unknown flag, a positional argument, or a value
+ *   tank.env can't hold as written.
+ */
+function parseInitArguments(argv) {
+  let parsedValues;
+
+  try {
+    ({ values: parsedValues } = parseArgs({
+      args: argv,
+      options: buildParseOptions(),
+      strict: true,
+      allowPositionals: false,
+    }));
+  } catch (error) {
+    throw new UsageError(getErrorMessage(error));
+  }
+
+  /** @type {Record<string, string>} */
+  const settingValues = {};
+
+  for (const setting of PROJECT_SETTINGS) {
+    const flag = getSettingFlag(setting);
+    const value = toSettingValue(flag, parsedValues[flag]);
+
+    if (value !== undefined) {
+      settingValues[setting.name] = value;
+    }
+  }
+
+  return settingValues;
+}
+
+/** @returns {import("node:util").ParseArgsConfig["options"]} */
+function buildParseOptions() {
+  /** @type {import("node:util").ParseArgsConfig["options"]} */
+  const options = {};
+
+  for (const setting of PROJECT_SETTINGS) {
+    options[getSettingFlag(setting)] = {
+      type: setting.isBooleanFlag ? "boolean" : "string",
+    };
+  }
+
+  return options;
+}
+
+/**
+ * @param {string} flag
+ * @param {string | boolean | undefined} value The parsed flag value.
+ * @returns {string | undefined} The value to write, or undefined when the
+ *   flag wasn't given.
+ * @throws {UsageError} When tank.env can't hold the value as written.
+ */
+function toSettingValue(flag, value) {
+  if (value === undefined || value === false) {
+    return undefined;
+  }
+
+  if (value === true) {
+    return "true";
+  }
+
+  if (!SETTING_VALUE_PATTERN.test(value)) {
+    throw new UsageError(
+      `--${flag} only takes letters, digits, ".", "_", and "-", but got "${value}".`
+    );
+  }
+
+  return value;
 }
 
 /**
@@ -82,19 +208,25 @@ function printBanner() {
  * 3. adds the lines .gitignore needs;
  * 4. runs the same steps as "tank upgrade" (folders, manifests, AGENTS.md
  *    and README.md);
- * 5. writes tank.env, with every project setting left empty;
+ * 5. writes tank.env, with each project setting set to its value in
+ *    `settingValues`, or left empty;
  * 6. commits.
  *
  * @param {string} rootDir The folder to make a project root.
  * @param {Object} [options]
  * @param {Object[]} [options.results] Where each result is pushed as it
  *   goes, so the caller still has them when a step throws.
+ * @param {Record<string, string>} [options.settingValues] Values for
+ *   tank.env, keyed by setting name.
  * @returns {Promise<Object[]>} One result per file checked, plus one per
  *   git step.
  * @throws {Error} When the folder is already a project, or a git step
  *   fails (the files stay written).
  */
-export async function initProject(rootDir, { results = [] } = {}) {
+export async function initProject(
+  rootDir,
+  { results = [], settingValues = {} } = {}
+) {
   assertNotProject(rootDir);
 
   if (!isInsideGitWorkTree(rootDir)) {
@@ -125,7 +257,7 @@ export async function initProject(rootDir, { results = [] } = {}) {
       relativePath: PROJECT_ENV_FILE_NAME,
       action: ACTION,
       buildContent: () =>
-        appendMissingProjectSettings(PROJECT_ENV_HEADER, TOOLS),
+        appendMissingProjectSettings(PROJECT_ENV_HEADER, TOOLS, settingValues),
     })
   );
 

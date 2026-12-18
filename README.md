@@ -50,6 +50,8 @@ datadog/
 - `CONFLUENCE_SPACE_ID` and `CONFLUENCE_PARENT_ID` say where `tank confluence --create` puts new pages.
 - `TANK_AUTO_COMMIT=true` makes every sync command commit the files it changed (see [Commits](#commits)). Leave it empty or `false` to commit yourself.
 
+`tank init` can fill them in: `tank init --tank-auto-commit --confluence-space-id=<id> --confluence-parent-id=<id>`. Run `tank init --help` for every flag.
+
 | Command        | What it does                                                                                                                                                                                           |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `tank init`    | Makes the current folder a project: runs `git init` if needed, ignores `.env`, runs `tank upgrade`, writes `tank.env`, and commits only what it created.                                               |

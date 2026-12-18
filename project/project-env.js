@@ -12,7 +12,10 @@ export const PROJECT_ENV_HEADER = `# Project settings for tank (e.g. the Conflue
 
 /**
  * A setting tank.env may hold: tank's own, or a tool's domain setting.
- * @typedef {import("./tools.js").DomainVariable} ProjectSetting
+ * `isBooleanFlag` makes its "tank init" flag a switch that sets it to true,
+ * instead of taking a value.
+ * @typedef {import("./tools.js").DomainVariable & { isBooleanFlag?: boolean }}
+ *   ProjectSetting
  */
 
 /**
@@ -24,6 +27,7 @@ const TANK_SETTINGS = [
     name: AUTO_COMMIT_VARIABLE,
     description:
       "Set to true to commit the files every successful sync command changes.",
+    isBooleanFlag: true,
   },
 ];
 
@@ -38,23 +42,37 @@ export function listProjectSettings(tools) {
 }
 
 /**
+ * @param {ProjectSetting} setting
+ * @returns {string} The setting's "tank init" flag, without the leading
+ *   dashes (e.g. "confluence-space-id" for CONFLUENCE_SPACE_ID).
+ */
+export function getSettingFlag(setting) {
+  return setting.name.toLowerCase().replaceAll("_", "-");
+}
+
+/**
  * Appends every project setting tank.env doesn't mention yet, each after a
- * blank line, as a comment with its description and an empty assignment.
- * A setting counts as mentioned when any line assigns it, even commented
- * out, so a setting the user disabled is never added back.
+ * blank line, as a comment with its description and an assignment, empty
+ * unless `values` holds one. A setting counts as mentioned when any line
+ * assigns it, even commented out, so a setting the user disabled is never
+ * added back.
  *
  * @param {string} content The current tank.env content.
  * @param {import("./tools.js").Tool[]} tools
+ * @param {Record<string, string>} [values] Values to assign, keyed by
+ *   setting name.
  * @returns {string} The new content, the same when nothing is missing.
  */
-export function appendMissingProjectSettings(content, tools) {
+export function appendMissingProjectSettings(content, tools, values = {}) {
   let updatedContent = content;
 
   for (const setting of listProjectSettings(tools)) {
     if (!mentionsVariable(updatedContent, setting.name)) {
+      const value = values[setting.name] ?? "";
+
       updatedContent = appendOnNewLine(
         updatedContent,
-        `\n# ${setting.description}\n${setting.name}=\n`
+        `\n# ${setting.description}\n${setting.name}=${value}\n`
       );
     }
   }

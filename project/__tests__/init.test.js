@@ -64,11 +64,15 @@ test("init makes an empty folder a git repository with one commit of the project
   assert.equal(git("status", "--porcelain"), "");
 });
 
-function runTankInit() {
-  return spawnSync(process.execPath, [TANK_BIN_PATH, "init"], {
-    cwd: rootDir,
-    encoding: "utf8",
-  });
+function runTankInit(...initArguments) {
+  return spawnSync(
+    process.execPath,
+    [TANK_BIN_PATH, "init", ...initArguments],
+    {
+      cwd: rootDir,
+      encoding: "utf8",
+    }
+  );
 }
 
 test("tank init prints the banner to stderr only when it succeeds, uncolored off a terminal", () => {
@@ -83,6 +87,47 @@ test("tank init prints the banner to stderr only when it succeeds, uncolored off
   assert.equal(JSON.parse(secondRun.stdout).ok, false);
   assert.doesNotMatch(secondRun.stderr, /T A N K/);
 });
+
+test("tank init writes the settings its flags give to the committed tank.env", () => {
+  const run = runTankInit(
+    "--tank-auto-commit",
+    "--confluence-space-id=12345",
+    "--confluence-parent-id=67890"
+  );
+
+  assert.equal(JSON.parse(run.stdout).ok, true);
+
+  const committedProjectEnv = git("show", "HEAD:tank.env");
+
+  assert.match(committedProjectEnv, /^TANK_AUTO_COMMIT=true$/m);
+  assert.match(committedProjectEnv, /^CONFLUENCE_SPACE_ID=12345$/m);
+  assert.match(committedProjectEnv, /^CONFLUENCE_PARENT_ID=67890$/m);
+});
+
+test("tank init leaves settings without a flag empty", () => {
+  runTankInit("--confluence-space-id=12345");
+
+  const projectEnv = git("show", "HEAD:tank.env");
+
+  assert.match(projectEnv, /^TANK_AUTO_COMMIT=$/m);
+  assert.match(projectEnv, /^CONFLUENCE_PARENT_ID=$/m);
+});
+
+for (const invalidArguments of [
+  ["--unknown"],
+  ["--confluence-space-id=12 # comment"],
+  ["--tank-auto-commit=yes"],
+  ["positional"],
+]) {
+  test(`tank init ${invalidArguments.join(" ")} fails without writing anything`, () => {
+    const run = runTankInit(...invalidArguments);
+
+    assert.equal(JSON.parse(run.stdout).ok, false);
+    assert.match(run.stderr, /Usage: tank init/);
+    assert.equal(existsSync(path.join(rootDir, "tank.env")), false);
+    assert.equal(existsSync(path.join(rootDir, ".git")), false);
+  });
+}
 
 test("init refuses a folder that has tank.env, without writing anything", async () => {
   await writeFile(path.join(rootDir, "tank.env"), "", "utf8");
