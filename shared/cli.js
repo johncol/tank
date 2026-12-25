@@ -246,47 +246,87 @@ async function runAction(options, tool) {
       openUrl: tool.openUrl,
     });
   } else {
-    const actionOne = {
-      pull: actions.pullOne,
-      push: actions.pushOne,
-      delete: actions.deleteOne,
-    }[/** @type {"pull" | "push" | "delete"} */ (action)];
+    return runOnTrackedEntries(options, {
+      adapter,
+      parentAdapter,
+      followUpAdapter,
+      tool,
+      document,
+      entries,
+      saveManifest,
+    });
+  }
 
-    if (id === undefined && name === undefined) {
-      // Saved after each artifact, so an interrupted bulk run keeps what
-      // it already synced, rather than leaving remotes ahead of the
-      // manifest.
-      results = await actions.runForEach(
-        adapter,
-        tool.createClient(),
-        document,
-        actionOne,
-        { force, followUpAdapter },
-        saveManifest
-      );
-    } else {
-      const selection = selectEntry(adapter, entries, { id, name });
+  await saveManifest(results);
 
-      if (!selection.entry) {
-        return [
-          actions.buildResult({
-            kind: adapter.kind,
-            id,
-            action,
-            status: "failed",
-            message: selection.message,
-          }),
-        ];
-      }
+  return results;
+}
 
-      results = await actionOne(
-        adapter,
-        tool.createClient(),
-        document,
-        selection.entry,
-        { force, parentAdapter, followUpAdapter }
-      );
+/**
+ * Runs a pull, push, or delete on the selected artifact, or on every tracked
+ * one when there's no selector, and saves the manifest.
+ *
+ * @param {CliOptions} options
+ * @param {{ adapter: Adapter, parentAdapter?: Adapter,
+ *   followUpAdapter?: Adapter, tool: { createClient: () => any },
+ *   document: any, entries: Object[],
+ *   saveManifest: (results: Object[]) => Promise<void> }} context
+ * @returns {Promise<Object[]>}
+ */
+async function runOnTrackedEntries(
+  options,
+  {
+    adapter,
+    parentAdapter,
+    followUpAdapter,
+    tool,
+    document,
+    entries,
+    saveManifest,
+  }
+) {
+  const { action, id, name, force } = options;
+  const actionOne = {
+    pull: actions.pullOne,
+    push: actions.pushOne,
+    delete: actions.deleteOne,
+  }[/** @type {"pull" | "push" | "delete"} */ (action)];
+  let results;
+
+  if (id === undefined && name === undefined) {
+    // Saved after each artifact, so an interrupted bulk run keeps what
+    // it already synced, rather than leaving remotes ahead of the
+    // manifest.
+    results = await actions.runForEach(
+      adapter,
+      tool.createClient(),
+      document,
+      actionOne,
+      { force, followUpAdapter },
+      saveManifest
+    );
+  } else {
+    const selection = selectEntry(adapter, entries, { id, name });
+
+    if (!selection.entry) {
+      return [
+        actions.buildResult({
+          kind: adapter.kind,
+          id,
+          action,
+          status: "failed",
+          message: selection.message,
+        }),
+      ];
     }
+
+    results = await actionOne(
+      adapter,
+      tool.createClient(),
+      document,
+      selection.entry,
+      { force, parentAdapter, followUpAdapter }
+    );
   }
 
   await saveManifest(results);
