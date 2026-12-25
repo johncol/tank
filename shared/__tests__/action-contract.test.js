@@ -1152,6 +1152,27 @@ for (const fixture of FIXTURES) {
           assert.match(result.message, /changed since the last sync/);
           assert.deepEqual(findEntry(document, firstId), entry);
         });
+
+        test("--force deletes a remote that can't be read", async () => {
+          const entry = await track(firstId);
+          adapter.describeRemote = () => {
+            throw new Error("Unreadable remote content.");
+          };
+
+          const [failed] = await call(deleteOne, document, entry);
+
+          assert.equal(failed.status, "failed");
+          assert.match(failed.message, /Unreadable remote content/);
+          assert.deepEqual(findEntry(document, firstId), entry);
+
+          const [forced] = await call(deleteOne, document, entry, {
+            force: true,
+          });
+
+          assert.equal(forced.status, "success", forced.message);
+          assert.equal(findEntry(document, firstId), undefined);
+          assert.equal(await exists(resolve(entry.path)), false);
+        });
       });
     }
 
