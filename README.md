@@ -205,6 +205,7 @@ Before finishing any change, run:
 npm test && npm run typecheck && npm run lint && npm run format:check
 ```
 
+- **Check against the real services.** Ask Copilot to run `/validate-tank`, and say which project to use for Confluence, for Datadog, or for both. It tests every action on temporary resources, then deletes them.
 - **Keep projects working.** Every project runs this working copy. When a change must break existing project files, ship an idempotent migration in `project/migrations.js` with a test, so `tank upgrade` fixes every project.
 - **New tool:** define it in `<name>/tool.js` and register it in `project/tools.js`, the only place tools are listed.
 - **New kind, action, or flag:** follow `CONVENTIONS.md`, and update it first if the contract needs to change.
