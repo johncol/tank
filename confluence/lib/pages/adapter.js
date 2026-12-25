@@ -167,7 +167,7 @@ export const pageAdapter = {
     return client.findPageIdByTitle(splitTitleHeading(content).title);
   },
 
-  async createRemote(client, id, content) {
+  async createRemote(client, _id, content) {
     const { title, body } = splitTitleHeading(content);
 
     // Not forceable, since --create never takes --force.

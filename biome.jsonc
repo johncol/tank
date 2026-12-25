@@ -32,7 +32,7 @@
         "noSwitchDeclarations": "error",
         "noUndeclaredDependencies": "error",
         "noUndeclaredVariables": "error",
-        "noUnusedFunctionParameters": "warn",
+        "noUnusedFunctionParameters": "error",
         "noUnusedImports": "error",
         "noUnreachable": "error",
         "noUnreachableSuper": "error",

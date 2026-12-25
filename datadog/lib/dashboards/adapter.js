@@ -76,7 +76,7 @@ export const dashboardAdapter = {
     return sameTitledDashboard?.id ?? null;
   },
 
-  async createRemote(client, id, content) {
+  async createRemote(client, _id, content) {
     const dashboard = JSON.parse(content);
     const readOnlyFields = findReadOnlyDashboardFields(dashboard);
 

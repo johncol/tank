@@ -88,7 +88,7 @@ export const monitorAdapter = {
     return sameNamedMonitor ? String(sameNamedMonitor.id) : null;
   },
 
-  async createRemote(client, id, content) {
+  async createRemote(client, _id, content) {
     const monitor = JSON.parse(content);
     const readOnlyFields = findReadOnlyMonitorFields(monitor);
 

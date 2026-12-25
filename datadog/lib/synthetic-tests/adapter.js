@@ -113,7 +113,7 @@ export const syntheticTestAdapter = {
     return sameNamedTest?.public_id ?? null;
   },
 
-  async createRemote(client, id, content) {
+  async createRemote(client, _id, content) {
     const test = JSON.parse(content);
     const readOnlyFields = findReadOnlyTestFields(test);
 
