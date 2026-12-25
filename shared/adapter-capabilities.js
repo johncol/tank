@@ -5,72 +5,95 @@
  */
 
 /**
+ * What an adapter must declare once it declares something else. Add a row to
+ * check a new dependency.
+ */
+const CAPABILITY_REQUIREMENTS = [
+  {
+    reason: 'the "create" action',
+    appliesTo: (adapter) => adapter.actions.includes("create"),
+    requires: ["buildCreatePath", "createRemote"],
+  },
+  {
+    reason: 'the "delete" action',
+    appliesTo: (adapter) => adapter.actions.includes("delete"),
+    requires: ["deleteRemote"],
+  },
+  {
+    reason: 'the "open" action',
+    appliesTo: (adapter) => adapter.actions.includes("open"),
+    requires: ["buildOpenUrl"],
+  },
+  {
+    reason: '"allowsFileName"',
+    appliesTo: (adapter) => adapter.allowsFileName,
+    requires: ["fileNameSuffix"],
+  },
+  {
+    reason: '"assignsIdOnCreate"',
+    appliesTo: (adapter) => adapter.assignsIdOnCreate,
+    requires: ["fileNameSuffix", "findRemoteIdByContent", "getCreatedId"],
+  },
+  {
+    reason: '"afterFetch" or "afterPull"',
+    appliesTo: (adapter) => adapter.afterFetch || adapter.afterPull,
+    requires: ["followUpKind"],
+  },
+];
+
+/**
  * @param {Object<string, import("./cli-arguments.js").KindDefinition>} kinds
  *   The tool's kinds, keyed by manifest `kind`.
  * @returns {string[]} One message per missing or inconsistent capability.
  */
 export function findCapabilityProblems(kinds) {
+  const adapterProblems = Object.entries(kinds).flatMap(([kind, { adapter }]) =>
+    findAdapterProblems(kind, adapter, kinds)
+  );
+
+  return [...adapterProblems, ...findShortFlagProblems(kinds)];
+}
+
+function findAdapterProblems(kind, adapter, kinds) {
   const problems = [];
 
-  for (const [kind, { adapter }] of Object.entries(kinds)) {
-    const requireCapabilities = (reason, capabilityNames) => {
-      for (const capabilityName of capabilityNames) {
-        if (!adapter[capabilityName]) {
-          problems.push(`${kind}: ${reason} requires "${capabilityName}".`);
-        }
-      }
-    };
-
-    if (adapter.kind !== kind) {
-      problems.push(
-        `${kind}: is registered under "${kind}" but its adapter's kind is "${adapter.kind}".`
-      );
-    }
-
-    if (adapter.actions.includes("create")) {
-      requireCapabilities('the "create" action', [
-        "buildCreatePath",
-        "createRemote",
-      ]);
-    }
-
-    if (adapter.actions.includes("delete")) {
-      requireCapabilities('the "delete" action', ["deleteRemote"]);
-    }
-
-    if (adapter.actions.includes("open")) {
-      requireCapabilities('the "open" action', ["buildOpenUrl"]);
-    }
-
-    if (adapter.allowsFileName) {
-      requireCapabilities('"allowsFileName"', ["fileNameSuffix"]);
-    }
-
-    if (adapter.assignsIdOnCreate) {
-      requireCapabilities('"assignsIdOnCreate"', [
-        "fileNameSuffix",
-        "findRemoteIdByContent",
-        "getCreatedId",
-      ]);
-    }
-
-    if (adapter.afterFetch || adapter.afterPull) {
-      requireCapabilities('"afterFetch" or "afterPull"', ["followUpKind"]);
-    }
-
-    if (adapter.followUpKind && !kinds[adapter.followUpKind]) {
-      problems.push(
-        `${kind}: its follow-up kind "${adapter.followUpKind}" isn't one of the tool's kinds.`
-      );
-    }
-
-    if (adapter.parent && !kinds[adapter.parent.kind]) {
-      problems.push(
-        `${kind}: its parent kind "${adapter.parent.kind}" isn't one of the tool's kinds.`
-      );
-    }
+  if (adapter.kind !== kind) {
+    problems.push(
+      `${kind}: is registered under "${kind}" but its adapter's kind is "${adapter.kind}".`
+    );
   }
 
+  problems.push(...findMissingCapabilities(kind, adapter));
+
+  if (adapter.followUpKind && !kinds[adapter.followUpKind]) {
+    problems.push(
+      `${kind}: its follow-up kind "${adapter.followUpKind}" isn't one of the tool's kinds.`
+    );
+  }
+
+  if (adapter.parent && !kinds[adapter.parent.kind]) {
+    problems.push(
+      `${kind}: its parent kind "${adapter.parent.kind}" isn't one of the tool's kinds.`
+    );
+  }
+
+  return problems;
+}
+
+function findMissingCapabilities(kind, adapter) {
+  return CAPABILITY_REQUIREMENTS.filter(({ appliesTo }) =>
+    appliesTo(adapter)
+  ).flatMap(({ reason, requires }) =>
+    requires
+      .filter((capabilityName) => !adapter[capabilityName])
+      .map(
+        (capabilityName) => `${kind}: ${reason} requires "${capabilityName}".`
+      )
+  );
+}
+
+function findShortFlagProblems(kinds) {
+  const problems = [];
   const shortFlags = Object.values(kinds)
     .map(({ shortFlag }) => shortFlag)
     .filter((shortFlag) => shortFlag !== undefined);
