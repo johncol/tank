@@ -33,6 +33,9 @@ function readDatadogConfig() {
  * supports. */
 const SUPPORTED_TEST_TYPES = ["api", "browser"];
 
+/** How many items each page of a list request holds. */
+const PAGE_SIZE = 100;
+
 function assertSupportedTestType(type, verb) {
   if (!SUPPORTED_TEST_TYPES.includes(type)) {
     throw new Error(
@@ -109,18 +112,32 @@ export class DatadogClient {
   /** Lists every dashboard, as Datadog's summaries (with `id` and
    * `title`), one page at a time. */
   async listDashboards() {
-    const pageSize = 100;
-    const dashboards = [];
+    return this.listAllPages(
+      (pageNumber) =>
+        `/dashboard?count=${PAGE_SIZE}&start=${pageNumber * PAGE_SIZE}`,
+      (response) => response.dashboards
+    );
+  }
 
-    for (let start = 0; ; start += pageSize) {
-      const response = await this.request(
-        `/dashboard?count=${pageSize}&start=${start}`
-      );
+  /**
+   * Requests pages of PAGE_SIZE items, one at a time, until a short one.
+   *
+   * @param {(pageNumber: number) => string} buildPagePath The path of a
+   *   page, counting from 0.
+   * @param {(response: any) => any[]} getItems The items in a page's
+   *   response.
+   * @returns {Promise<any[]>} Every page's items, in order.
+   */
+  async listAllPages(buildPagePath, getItems) {
+    const items = [];
 
-      dashboards.push(...response.dashboards);
+    for (let pageNumber = 0; ; pageNumber += 1) {
+      const pageItems = getItems(await this.request(buildPagePath(pageNumber)));
 
-      if (response.dashboards.length < pageSize) {
-        return dashboards;
+      items.push(...pageItems);
+
+      if (pageItems.length < PAGE_SIZE) {
+        return items;
       }
     }
   }
@@ -212,20 +229,11 @@ export class DatadogClient {
   /** Lists the monitors whose name contains `name` (Datadog matches part of
    * the name, ignoring case), one page at a time. */
   async listMonitorsByName(name) {
-    const pageSize = 100;
-    const monitors = [];
-
-    for (let pageNumber = 0; ; pageNumber += 1) {
-      const page = await this.request(
-        `/monitor?name=${encodeURIComponent(name)}&page_size=${pageSize}&page=${pageNumber}`
-      );
-
-      monitors.push(...page);
-
-      if (page.length < pageSize) {
-        return monitors;
-      }
-    }
+    return this.listAllPages(
+      (pageNumber) =>
+        `/monitor?name=${encodeURIComponent(name)}&page_size=${PAGE_SIZE}&page=${pageNumber}`,
+      (monitors) => monitors
+    );
   }
 
   /** Creates a monitor from the given definition and returns it, with the
@@ -264,20 +272,11 @@ export class DatadogClient {
   /** Lists every synthetic test (any type), as Datadog's summaries (with
    * `public_id`, `name`, and `type`), one page at a time. */
   async listSyntheticTests() {
-    const pageSize = 100;
-    const tests = [];
-
-    for (let pageNumber = 0; ; pageNumber += 1) {
-      const response = await this.request(
-        `/synthetics/tests?page_size=${pageSize}&page_number=${pageNumber}`
-      );
-
-      tests.push(...response.tests);
-
-      if (response.tests.length < pageSize) {
-        return tests;
-      }
-    }
+    return this.listAllPages(
+      (pageNumber) =>
+        `/synthetics/tests?page_size=${PAGE_SIZE}&page_number=${pageNumber}`,
+      (response) => response.tests
+    );
   }
 
   /** Creates a synthetic test from the given definition and returns it,
