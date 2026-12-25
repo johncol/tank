@@ -3,11 +3,11 @@ import { formatJson } from "../../../../shared/json.js";
 
 /**
  * Runs synthetic suites through the action contract tests
- * (shared/__tests__/action-contract.test.js) against an in-memory Datadog.
+ * (shared/__tests__/action-contract*.test.js) against an in-memory Datadog.
  * Suites have no tests here, so fetch and pull have no follow-up results;
  * adapter.test.js covers those.
  *
- * @type {import("../../../../shared/__tests__/action-contract.test.js").ContractFixture}
+ * @type {import("../../../../shared/__tests__/action-contract-harness.js").ContractFixture}
  */
 export const syntheticSuiteContractFixture = {
   adapter: syntheticSuiteAdapter,

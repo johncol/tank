@@ -2,7 +2,7 @@
 
 Every action behaves the same way for every kind of artifact, in both tools. If you learn how `--push` works for a Datadog dashboard, you know how it works for a Confluence page. Kinds may differ only where this document allows it, and those differences must be declared in the kind's adapter, never hard-coded in a CLI or an action.
 
-New actions, flags, or kinds must follow this contract and update it first if it needs to change. The contract tests in `shared/__tests__/action-contract.test.js` run every kind through the same cases.
+New actions, flags, or kinds must follow this contract and update it first if it needs to change. The contract tests in `shared/__tests__/action-contract*.test.js` run every kind through the same cases.
 
 ## Terms
 

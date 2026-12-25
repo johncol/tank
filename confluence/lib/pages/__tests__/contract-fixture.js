@@ -2,11 +2,11 @@ import { pageAdapter } from "../adapter.js";
 
 /**
  * Runs Confluence pages through the action contract tests
- * (shared/__tests__/action-contract.test.js) against an in-memory
+ * (shared/__tests__/action-contract*.test.js) against an in-memory
  * Confluence. Like Confluence, a page's title is unique, so --create finds
  * a duplicate by title.
  *
- * @type {import("../../../../shared/__tests__/action-contract.test.js").ContractFixture}
+ * @type {import("../../../../shared/__tests__/action-contract-harness.js").ContractFixture}
  */
 export const pageContractFixture = {
   adapter: pageAdapter,

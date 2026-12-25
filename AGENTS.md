@@ -35,7 +35,7 @@ the change.
   in a CLI or in `runCli`.
 - A new kind needs an adapter registered in its tool's `kinds`, in
   `<tool>/tool.js` (with its kind flag), and a contract fixture added to
-  `FIXTURES` in `shared/__tests__/action-contract.test.js`. Adapters never
+  `FIXTURES` in `shared/__tests__/action-contract-harness.js`. Adapters never
   declare `rootDir`: `runCli` gives them the tool's folder.
 
 ## Projects and compatibility

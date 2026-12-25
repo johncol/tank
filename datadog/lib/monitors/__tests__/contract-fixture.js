@@ -3,12 +3,12 @@ import { formatJson } from "../../../../shared/json.js";
 
 /**
  * Runs monitors through the action contract tests
- * (shared/__tests__/action-contract.test.js) against an in-memory Datadog.
+ * (shared/__tests__/action-contract*.test.js) against an in-memory Datadog.
  * Like Datadog, monitor IDs are numbers, and the create and update responses
  * have other fields than a read (no `creator`, an extra
  * `restriction_policy`).
  *
- * @type {import("../../../../shared/__tests__/action-contract.test.js").ContractFixture}
+ * @type {import("../../../../shared/__tests__/action-contract-harness.js").ContractFixture}
  */
 export const monitorContractFixture = {
   adapter: monitorAdapter,

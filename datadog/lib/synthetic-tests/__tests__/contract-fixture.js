@@ -5,13 +5,13 @@ import { syntheticSuiteContractFixture } from "../../synthetic-suites/__tests__/
 
 /**
  * Runs synthetic tests through the action contract tests
- * (shared/__tests__/action-contract.test.js) against an in-memory Datadog.
+ * (shared/__tests__/action-contract*.test.js) against an in-memory Datadog.
  * Tests fetched here belong to no suite, so they land in the _no-suite
  * folder. Suites (from the suite fixture) are the parent --create adds to,
  * and --delete removes from. Like Datadog, deleting a test still in a suite
  * fails.
  *
- * @type {import("../../../../shared/__tests__/action-contract.test.js").ContractFixture}
+ * @type {import("../../../../shared/__tests__/action-contract-harness.js").ContractFixture}
  */
 export const syntheticTestContractFixture = {
   adapter: syntheticTestAdapter,

@@ -3,9 +3,9 @@ import { formatJson } from "../../../../shared/json.js";
 
 /**
  * Runs log-based metrics through the action contract tests
- * (shared/__tests__/action-contract.test.js) against an in-memory Datadog.
+ * (shared/__tests__/action-contract*.test.js) against an in-memory Datadog.
  *
- * @type {import("../../../../shared/__tests__/action-contract.test.js").ContractFixture}
+ * @type {import("../../../../shared/__tests__/action-contract-harness.js").ContractFixture}
  */
 export const logMetricContractFixture = {
   adapter: logMetricAdapter,
