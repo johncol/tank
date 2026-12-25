@@ -14,7 +14,8 @@ import { buildDatadogWebUrl } from "../web-url.js";
  * folder. Pushing a suite's `tests` list doesn't move test files locally:
  * pull the affected tests afterwards, and they move to their new folder.
  *
- * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition<
+ *   import("../datadog-client.js").DatadogClient>}
  */
 export const syntheticSuiteAdapter = {
   kind: "synthetic-suite",

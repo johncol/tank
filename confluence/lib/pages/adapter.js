@@ -98,7 +98,8 @@ function splitTitleHeading(markdown) {
  * the page body, so create rewrites the file without it. Pages are created
  * in CONFLUENCE_SPACE_ID, under CONFLUENCE_PARENT_ID.
  *
- * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition<
+ *   import("../confluence-client.js").ConfluenceClient>}
  */
 export const pageAdapter = {
   kind: "page",

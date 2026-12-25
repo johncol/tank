@@ -34,6 +34,10 @@ export const READ_ONLY_TEST_FIELDS = [
  * - exactly one suite: that suite's folder. If the suite is tracked, that's
  *   wherever its manifest entry lives; otherwise, the folder it would be
  *   fetched into.
+ *
+ * @param {import("../../../shared/manifest.js").ManifestEntry[]} entries
+ * @param {{ public_id: string, name: string }[]} parentSuites
+ * @returns {string}
  */
 export function resolveTestFolder(entries, parentSuites) {
   if (parentSuites.length === 0) {

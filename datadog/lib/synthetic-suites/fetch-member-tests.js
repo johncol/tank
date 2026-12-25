@@ -14,11 +14,12 @@ import { fetchOne } from "../../../shared/actions/action-fetch.js";
  * so it sees the suite's own entry and tests fetched by an earlier suite in
  * the same run.
  *
- * @param {any} client
+ * @param {import("../datadog-client.js").DatadogClient} client
  * @param {any} document
  * @param {{ tests?: { public_id: string }[] }} suite
- * @param {import("../../../shared/actions/adapter.js").Adapter} testAdapter The
- *   synthetic test adapter, with the suite's rootDir.
+ * @param {import("../../../shared/actions/adapter.js").Adapter<
+ *   import("../datadog-client.js").DatadogClient>} testAdapter The synthetic
+ *   test adapter, with the suite's rootDir.
  * @returns {Promise<Object[]>} One fetch result per untracked test.
  */
 export async function fetchUntrackedMemberTests(

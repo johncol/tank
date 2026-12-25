@@ -1,5 +1,7 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./adapter.js").RemoteDescription} RemoteDescription
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
 import { rm } from "node:fs/promises";
@@ -53,6 +55,11 @@ async function findMoveProblem(adapter, document, { targetPath, force }) {
  * Brings the local file and its entry up to date with the remote, moving
  * them when the artifact belongs at another path now.
  *
+ * @param {Adapter} adapter
+ * @param {any} document
+ * @param {ManifestEntry} entry
+ * @param {{ targetPath: string, localContent: string | null,
+ *   description: RemoteDescription }} change
  * @returns {Promise<"success" | "skipped">} "skipped" when nothing changed.
  */
 async function applyRemote(
@@ -110,7 +117,7 @@ async function applyRemote(
  * @param {Adapter} adapter
  * @param {any} client
  * @param {any} document
- * @param {any} entry
+ * @param {ManifestEntry} entry
  * @param {{ force?: boolean, followUpAdapter?: Adapter }} [options]
  *   `followUpAdapter` is the adapter of `adapter.followUpKind`, passed on
  *   to `afterPull`.

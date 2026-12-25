@@ -1,5 +1,6 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
 import { rm } from "node:fs/promises";
@@ -25,6 +26,9 @@ import {
 import { getRemoteOrNull, isLocalContentChanged } from "./sync-state.js";
 
 /**
+ * @param {Adapter} adapter
+ * @param {ManifestEntry} entry
+ * @param {any} liveRemote
  * @returns {string | null} Why the remote, as it is now, can't be deleted
  *   without --force.
  */
@@ -50,6 +54,11 @@ function findRemoteProblem(adapter, entry, liveRemote) {
 /**
  * Removes the child from each parent, stopping at the first failure.
  *
+ * @param {Adapter} adapter The child's adapter.
+ * @param {any} client
+ * @param {any} document
+ * @param {{ adapter: Adapter, entry: ManifestEntry }[]} parents
+ * @param {string} childId
  * @returns {Promise<{ parentResults: Object[], failure: string | null }>}
  *   The results of the parents already changed, and why the next one failed.
  */
@@ -105,7 +114,7 @@ async function deleteRemoteArtifact(adapter, client, id, parentResults) {
  * @param {Adapter} adapter
  * @param {any} client
  * @param {any} document
- * @param {any} entry
+ * @param {ManifestEntry} entry
  * @param {{ force?: boolean, parentAdapter?: Adapter }} [options]
  *   `parentAdapter` is the adapter of `adapter.parent`'s kind. Without it,
  *   no parent is changed.

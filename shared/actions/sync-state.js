@@ -14,6 +14,11 @@ export async function getRemoteOrNull(adapter, client, id) {
   }
 }
 
+/**
+ * @param {string | null} localContent Null when the file is missing.
+ * @param {import("../manifest.js").ManifestEntry} entry
+ * @returns {boolean}
+ */
 export function isLocalContentChanged(localContent, entry) {
   return (
     localContent !== null && hashContent(localContent) !== entry.contentHash

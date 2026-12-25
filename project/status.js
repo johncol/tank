@@ -125,7 +125,7 @@ async function collectToolStatus(rootDir, tool, results) {
 /**
  * @param {string | null} content The tracked file's content, or null when
  *   it doesn't exist.
- * @param {{ contentHash?: string }} entry
+ * @param {import("../shared/manifest.js").ManifestEntry} entry
  * @returns {"missing" | "modified" | null} Null when the file is in sync.
  */
 function findTrackedFileState(content, entry) {

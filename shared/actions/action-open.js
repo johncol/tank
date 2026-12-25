@@ -1,5 +1,6 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
 import { getErrorMessage } from "../error.js";
@@ -10,7 +11,7 @@ import { buildResult, buildUnsupportedResult } from "./results.js";
  * remote, the manifest, or any file.
  *
  * @param {Adapter} adapter
- * @param {Object} entry The tracked artifact's manifest entry.
+ * @param {ManifestEntry} entry The tracked artifact's manifest entry.
  * @param {{ variables: Record<string, string>,
  *   openUrl: (url: string) => Promise<void> }} options `variables` are the
  *   tool's `openVariables`.

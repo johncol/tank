@@ -1,3 +1,8 @@
+/**
+ * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ */
+
 import { updateManifestEntry } from "../manifest.js";
 import { hashContent } from "../hash.js";
 import { getErrorMessage } from "../error.js";
@@ -20,6 +25,9 @@ import { buildEntryFields, getRemoteOrNull } from "./sync-state.js";
 /**
  * Runs the adapter's push checks, skipping the forceable ones with --force.
  *
+ * @param {Adapter} adapter
+ * @param {{ entry: ManifestEntry, content: string, liveRemote: any }} context
+ * @param {{ force: boolean }} options
  * @returns {Promise<string | null>} The first failure message, or null.
  */
 async function findPushCheckProblem(adapter, context, { force }) {
@@ -41,6 +49,11 @@ async function findPushCheckProblem(adapter, context, { force }) {
 /**
  * --push: local to remote.
  *
+ * @param {Adapter} adapter
+ * @param {any} client
+ * @param {any} document
+ * @param {ManifestEntry} entry
+ * @param {{ force?: boolean }} [options]
  * @returns {Promise<Object[]>} The push result.
  */
 export async function pushOne(

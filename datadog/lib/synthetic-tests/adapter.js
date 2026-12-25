@@ -18,6 +18,12 @@ function getTestId(test) {
   return test.public_id;
 }
 
+/**
+ * @param {import("../datadog-client.js").DatadogClient} client
+ * @param {any} document
+ * @param {string} testId
+ * @returns {Promise<string>} The folder the test belongs in.
+ */
 async function findTestFolder(client, document, testId) {
   const parentSuites = await client.getSyntheticTestParentSuites(testId);
 
@@ -41,7 +47,8 @@ async function findTestFolder(client, document, testId) {
  * same run. --delete removes the test from its suites first, since Datadog
  * refuses to delete a test that's still in one.
  *
- * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition<
+ *   import("../datadog-client.js").DatadogClient>}
  */
 export const syntheticTestAdapter = {
   kind: "synthetic-test",

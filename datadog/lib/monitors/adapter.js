@@ -26,7 +26,8 @@ function getMonitorId(monitor) {
  *
  * Datadog assigns a new monitor's ID, so --create takes a file name.
  *
- * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition<
+ *   import("../datadog-client.js").DatadogClient>}
  */
 export const monitorAdapter = {
   kind: "monitor",

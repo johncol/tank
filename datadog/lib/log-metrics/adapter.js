@@ -16,7 +16,8 @@ function buildLogMetricPath(metricId) {
  * Datadog's log-based metrics API has no modified_at or version field, so
  * `remoteVersion` is a hash of the live definition (see hashLogMetric).
  *
- * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition<
+ *   import("../datadog-client.js").DatadogClient>}
  */
 export const logMetricAdapter = {
   kind: "log-metric",

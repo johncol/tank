@@ -3,6 +3,7 @@
  * or every tracked one, and saves the manifest.
  *
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  * @typedef {import("../cli-arguments.js").KindDefinition} KindDefinition
  * @typedef {import("../cli-arguments.js").CliOptions} CliOptions
  */
@@ -40,7 +41,7 @@ export class ManifestSaveError extends Error {
  * @param {{ kinds: Object<string, KindDefinition>, rootDir: string,
  *   createClient: () => any, openVariables: string[],
  *   openUrl: (url: string) => Promise<void>,
- *   loadManifest: () => Promise<{ document: any, entries: Object[] }>,
+ *   loadManifest: () => Promise<{ document: any, entries: ManifestEntry[] }>,
  *   saveManifest: (document: any) => Promise<void> }} tool
  * @returns {Promise<Object[]>}
  */
@@ -152,7 +153,7 @@ export async function runAction(options, tool) {
  * @param {CliOptions} options
  * @param {{ adapter: Adapter, parentAdapter?: Adapter,
  *   followUpAdapter?: Adapter, tool: { createClient: () => any },
- *   document: any, entries: Object[],
+ *   document: any, entries: ManifestEntry[],
  *   saveManifest: (results: Object[]) => Promise<void> }} context
  * @returns {Promise<Object[]>}
  */

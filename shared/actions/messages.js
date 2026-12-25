@@ -1,3 +1,8 @@
+/**
+ * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ */
+
 export function buildRemoteMissingMessage(adapter, id, action) {
   const missing = `${adapter.label} ${id} no longer exists in ${adapter.systemName}.`;
 
@@ -18,6 +23,11 @@ export function buildUnsyncedLocalChangesMessage(action) {
   return `Local file has unsynced changes (contentHash mismatch). Push it first, or use --force to ${consequence}.`;
 }
 
+/**
+ * @param {ManifestEntry} entry
+ * @param {string | number} liveRemoteVersion
+ * @returns {string}
+ */
 export function describeRemoteChange(entry, liveRemoteVersion) {
   return (
     `has changed since the last sync (remoteVersion is now ${liveRemoteVersion}, ` +
@@ -25,6 +35,13 @@ export function describeRemoteChange(entry, liveRemoteVersion) {
   );
 }
 
+/**
+ * @param {Adapter} adapter
+ * @param {ManifestEntry} entry
+ * @param {string | number} liveRemoteVersion
+ * @param {"push" | "delete"} action
+ * @returns {string}
+ */
 export function buildRemoteChangedMessage(
   adapter,
   entry,

@@ -2,6 +2,25 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isMap, parseDocument, Scalar } from "yaml";
 
+/**
+ * A tracked artifact, as read from the manifest (see CONVENTIONS.md
+ * "Manifest entries"). No field is optional: an entry is always created with
+ * all of them.
+ *
+ * @typedef {Object} ManifestEntry
+ * @property {string} path The entry's YAML key: the local file's path,
+ *   relative to the tool's folder. Added by `listManifestEntries`.
+ * @property {string} kind The artifact's kind (e.g. "dashboard").
+ * @property {string} id The remote ID. Always text, even when the remote's
+ *   own IDs are numbers (e.g. monitors).
+ * @property {string} title The remote title or name, for humans.
+ * @property {string | number} remoteVersion What the remote-change check
+ *   compares: a number for Confluence pages, text for the Datadog kinds.
+ * @property {string} contentHash Hash of the local file at the last sync.
+ * @property {string} lastSyncedAt When a sync last changed the file or the
+ *   remote, as an ISO 8601 timestamp.
+ */
+
 /** Every tool's manifest, in the tool's folder at the project root. */
 export const MANIFEST_FILE_NAME = "sync-manifest.yaml";
 
@@ -9,6 +28,10 @@ export const MANIFEST_FILE_NAME = "sync-manifest.yaml";
  * Loads a sync manifest YAML file as a mutable YAML document so header
  * comments and formatting survive round-trip edits, alongside a plain-array
  * view of its entries for easy reading (see `listManifestEntries`).
+ *
+ * @param {string} manifestPath
+ * @returns {Promise<{ document: import("yaml").Document.Parsed,
+ *   entries: ManifestEntry[] }>}
  */
 export async function loadManifest(manifestPath) {
   const raw = await readFile(manifestPath, "utf8");
@@ -21,6 +44,11 @@ export async function loadManifest(manifestPath) {
  * YAML has errors (e.g. merge conflict markers or duplicate keys), since
  * the YAML parser doesn't: it would return junk entries, and the error
  * would only surface when saving, after the action wrote to the remote.
+ *
+ * @param {string} raw
+ * @param {string} manifestPath Named in the error.
+ * @returns {{ document: import("yaml").Document.Parsed,
+ *   entries: ManifestEntry[] }}
  */
 export function parseManifest(raw, manifestPath) {
   const document = parseDocument(raw);
@@ -43,6 +71,9 @@ export function parseManifest(raw, manifestPath) {
  * where `path` is the entry's top-level YAML key (the local file's path,
  * relative to the tool's folder). Includes any entries added or changed
  * since the document was loaded.
+ *
+ * @param {any} document
+ * @returns {ManifestEntry[]}
  */
 export function listManifestEntries(document) {
   return Object.entries(document.toJS() ?? {}).map(([path, fields]) => {
@@ -128,9 +159,16 @@ export function isPathTracked(document, key) {
   return document.has(key);
 }
 
-/** Finds the manifest entry of the given kind (e.g. "dashboard") tracking
+/**
+ * Finds the manifest entry of the given kind (e.g. "dashboard") tracking
  * the given remote ID, comparing IDs as strings (so numeric and string
- * lookups both match). */
+ * lookups both match).
+ *
+ * @param {ManifestEntry[]} entries
+ * @param {string} kind
+ * @param {string | number} id
+ * @returns {ManifestEntry | undefined}
+ */
 export function findEntryById(entries, kind, id) {
   return entries.find((entry) => {
     return entry.kind === kind && String(entry.id) === String(id);
@@ -142,6 +180,10 @@ export function findEntryById(entries, kind, id) {
  * or without the file's extension (e.g. "datadog" or "datadog.md" for
  * "synced/datadog.md"). Files in different folders can share a name, so
  * this can match more than one entry.
+ *
+ * @param {ManifestEntry[]} entries
+ * @param {string} name
+ * @returns {ManifestEntry[]}
  */
 export function findEntriesByFileName(entries, name) {
   return entries.filter((entry) => {

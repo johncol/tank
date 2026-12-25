@@ -3,6 +3,7 @@
  *
  * @typedef {import("./adapter.js").Adapter} Adapter
  * @typedef {import("./adapter.js").ParentRelation} ParentRelation
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
 import {
@@ -30,6 +31,8 @@ import {
  * overwrites unsynced parent edits.
  * A missing parent file is fine: adding the child rewrites it.
  *
+ * @param {any} client
+ * @param {{ adapter: Adapter, entry: ManifestEntry }} parent
  * @returns {Promise<string | null>} The failure message, or null.
  */
 export async function checkParentIsSynced(client, { adapter, entry }) {
@@ -63,7 +66,7 @@ export async function checkParentIsSynced(client, { adapter, entry }) {
  * @param {Adapter} adapter The child's adapter.
  * @param {any} client
  * @param {any} document
- * @param {{ adapter: Adapter, entry: any }} parent
+ * @param {{ adapter: Adapter, entry: ManifestEntry }} parent
  * @param {string} childId
  * @param {"create" | "delete"} action Adds the child on create, removes it
  *   on delete.
@@ -121,6 +124,11 @@ export async function updateParentChildren(
  * Adds a just-created child to its parent. A failure leaves the child
  * created and tracked, and fails only the parent's result.
  *
+ * @param {Adapter} adapter The child's adapter.
+ * @param {any} client
+ * @param {any} document
+ * @param {{ adapter: Adapter, entry: ManifestEntry }} parent
+ * @param {string} childId
  * @returns {Promise<Object>} The parent's result.
  */
 export async function addChildToParent(
@@ -155,7 +163,7 @@ export async function addChildToParent(
  * Lists the tracked parents the remote child belongs to, for kinds with a
  * `parent`, and checks each one can be changed. Never fetches a parent.
  *
- * @returns {Promise<{ parents: { adapter: Adapter, entry: any }[],
+ * @returns {Promise<{ parents: { adapter: Adapter, entry: ManifestEntry }[],
  *   failure: string | null }>}
  */
 export async function findParentsToRemoveFrom(

@@ -1,5 +1,6 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
 import {
@@ -164,7 +165,7 @@ async function createRemoteUnlessExists(adapter, client, id, content) {
  * @param {any} client
  * @param {any} document
  * @param {{ id?: string, fileName?: string, parent?: { adapter: Adapter,
- *   entry: Object } }} target
+ *   entry: ManifestEntry } }} target
  * @returns {Promise<Object[]>} The create result, followed by the parent's
  *   result when there's a parent.
  */
@@ -282,7 +283,13 @@ export async function createOne(
 
     if (parent) {
       results.push(
-        await addChildToParent(adapter, client, document, parent, createdId)
+        await addChildToParent(
+          adapter,
+          client,
+          document,
+          parent,
+          /** @type {string} */ (createdId)
+        )
       );
     }
 

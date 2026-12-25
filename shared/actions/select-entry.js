@@ -2,6 +2,7 @@
  * Finds the tracked manifest entry the --id and --name flags select.
  *
  * @typedef {import("./adapter.js").AdapterDefinition} AdapterDefinition
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
 import { findEntryById, findEntriesByFileName } from "../manifest.js";
@@ -12,10 +13,10 @@ import { findEntryById, findEntriesByFileName } from "../manifest.js";
  * otherwise matches the file name, with or without its extension.
  *
  * @param {AdapterDefinition} adapter
- * @param {Object[]} kindEntries
+ * @param {ManifestEntry[]} kindEntries
  * @param {string} name
- * @returns {{ entry: Object | undefined, message?: string }} The entry, or
- *   the reason no single entry matched.
+ * @returns {{ entry: ManifestEntry | undefined, message?: string }} The
+ *   entry, or the reason no single entry matched.
  */
 export function selectEntryByName(adapter, kindEntries, name) {
   const matchingEntries = adapter.findEntriesByName
@@ -48,9 +49,9 @@ export function selectEntryByName(adapter, kindEntries, name) {
  * adapter's kind.
  *
  * @param {AdapterDefinition} adapter
- * @param {Object[]} entries
+ * @param {ManifestEntry[]} entries
  * @param {{ id?: string, name?: string }} selector
- * @returns {{ entry: Object | undefined, message?: string }}
+ * @returns {{ entry: ManifestEntry | undefined, message?: string }}
  */
 export function selectEntry(adapter, entries, { id, name }) {
   const kindEntries = entries.filter((entry) => {

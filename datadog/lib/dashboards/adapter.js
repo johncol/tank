@@ -22,7 +22,8 @@ function getDashboardId(dashboard) {
  *
  * Datadog assigns a new dashboard's ID, so --create takes a file name.
  *
- * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition<
+ *   import("../datadog-client.js").DatadogClient>}
  */
 export const dashboardAdapter = {
   kind: "dashboard",
