@@ -734,9 +734,14 @@ async function updateParentChildren(
   const { adapter: parentAdapter, entry: parentEntry } = parent;
   const relation = /** @type {ParentRelation} */ (adapter.parent);
   const liveParent = await parentAdapter.getRemote(client, parentEntry.id);
-  const updatedParent = await (
-    action === "create" ? relation.addChild : relation.removeChild
-  )(client, parentEntry.id, liveParent, childId);
+  const updateParent =
+    action === "create" ? relation.addChild : relation.removeChild;
+  const updatedParent = await updateParent(
+    client,
+    parentEntry.id,
+    liveParent,
+    childId
+  );
   const description = parentAdapter.describeRemote(updatedParent);
 
   await writeLocalFile(
