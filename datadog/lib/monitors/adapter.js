@@ -14,7 +14,7 @@ function buildMonitorPath(fileName) {
 }
 
 /**
- * Plugs Datadog monitors into the shared action engine (shared/actions.js).
+ * Plugs Datadog monitors into the shared action engine (shared/actions/).
  * Files are named from the monitor name, unless a file name is given on
  * fetch.
  *
@@ -23,7 +23,7 @@ function buildMonitorPath(fileName) {
  *
  * Datadog assigns a new monitor's ID, so --create takes a file name.
  *
- * @type {import("../../../shared/actions.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
  */
 export const monitorAdapter = {
   kind: "monitor",

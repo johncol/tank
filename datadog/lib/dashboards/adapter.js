@@ -11,7 +11,7 @@ const DASHBOARD_FILE_EXTENSION = ".json";
 
 /**
  * Plugs Datadog dashboards into the shared action engine
- * (shared/actions.js). Files are named from the dashboard title, unless a
+ * (shared/actions/). Files are named from the dashboard title, unless a
  * file name is given on fetch.
  *
  * Datadog's dashboard API has no server-side optimistic concurrency, so the
@@ -20,7 +20,7 @@ const DASHBOARD_FILE_EXTENSION = ".json";
  *
  * Datadog assigns a new dashboard's ID, so --create takes a file name.
  *
- * @type {import("../../../shared/actions.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
  */
 export const dashboardAdapter = {
   kind: "dashboard",

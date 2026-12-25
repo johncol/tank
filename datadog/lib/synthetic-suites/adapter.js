@@ -7,14 +7,14 @@ import { buildDatadogWebUrl } from "../web-url.js";
 
 /**
  * Plugs Datadog synthetic suites into the shared action engine
- * (shared/actions.js). Each suite is a `_suite.json` in a folder named from
+ * (shared/actions/). Each suite is a `_suite.json` in a folder named from
  * the suite name, which also holds the suite's tests.
  *
  * Fetching or pulling a suite also fetches its untracked tests into that
  * folder. Pushing a suite's `tests` list doesn't move test files locally:
  * pull the affected tests afterwards, and they move to their new folder.
  *
- * @type {import("../../../shared/actions.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
  */
 export const syntheticSuiteAdapter = {
   kind: "synthetic-suite",

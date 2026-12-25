@@ -5,8 +5,8 @@ import { getErrorMessage } from "./error.js";
  * Parses and validates a sync tool's command-line arguments against its
  * kinds' adapter capabilities (CONVENTIONS.md "Flags").
  *
- * @typedef {import("./actions.js").Action} Action
- * @typedef {import("./actions.js").AdapterDefinition} AdapterDefinition
+ * @typedef {import("./actions/adapter.js").Action} Action
+ * @typedef {import("./actions/adapter.js").AdapterDefinition} AdapterDefinition
  *
  * @typedef {Object} KindDefinition
  * @property {string} flag The kind flag, without the leading dashes (e.g.

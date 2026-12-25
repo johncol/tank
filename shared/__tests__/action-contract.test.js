@@ -11,15 +11,13 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { parseDocument } from "yaml";
-import {
-  fetchOne,
-  pullOne,
-  pushOne,
-  createOne,
-  deleteOne,
-  openOne,
-  runForEach,
-} from "../actions.js";
+import { fetchOne } from "../actions/action-fetch.js";
+import { pullOne } from "../actions/action-pull.js";
+import { pushOne } from "../actions/action-push.js";
+import { createOne } from "../actions/action-create.js";
+import { deleteOne } from "../actions/action-delete.js";
+import { openOne } from "../actions/action-open.js";
+import { runForEach } from "../actions/run-for-each.js";
 import { execFileSync } from "node:child_process";
 import { commitSyncedChanges } from "../commit.js";
 import { listManifestEntries, removeManifestEntry } from "../manifest.js";
@@ -52,7 +50,7 @@ import { pageContractFixture } from "../../confluence/lib/pages/__tests__/contra
  *   a child fail once.
  *
  * @typedef {Object} ContractFixture
- * @property {import("../actions.js").AdapterDefinition} adapter The real
+ * @property {import("../actions/adapter.js").AdapterDefinition} adapter The real
  *   adapter.
  * @property {string[]} sampleIds Two remote IDs that land at different paths.
  * @property {() => FakeRemote} createFakeRemote
@@ -62,7 +60,7 @@ import { pageContractFixture } from "../../confluence/lib/pages/__tests__/contra
  *   content of a new local file to create the remote from. Required when
  *   the adapter supports create. When the remote assigns the ID, the same
  *   key as addRemote's must produce a duplicate of that remote.
- * @property {import("../actions.js").AdapterDefinition} [parentAdapter] The real
+ * @property {import("../actions/adapter.js").AdapterDefinition} [parentAdapter] The real
  *   parent adapter, for adapters with `parent`.
  * @property {string} [parentSampleId] A parent remote ID.
  */
@@ -1050,6 +1048,34 @@ for (const fixture of FIXTURES) {
                   childEntry
                 );
                 assert.deepEqual(findEntry(document, parentId), parentEntry);
+              });
+
+              test("--delete reports the parent removal when deleting the remote then fails", async () => {
+                const childEntry = await createChild();
+                adapter = {
+                  ...adapter,
+                  async deleteRemote() {
+                    throw new Error("Server error.");
+                  },
+                };
+
+                const results = await call(deleteOne, document, childEntry, {
+                  parentAdapter: parent.adapter,
+                });
+
+                assert.equal(results.length, 2);
+                const [result, parentResult] = results;
+                assert.equal(result.status, "failed");
+                assert.match(
+                  result.message,
+                  /Server error\. It was already removed/
+                );
+                assert.equal(parentResult.status, "success");
+                assert.deepEqual(
+                  findEntry(document, childEntry.id),
+                  childEntry
+                );
+                assert.equal(await exists(resolve(childEntry.path)), true);
               });
             }
           });

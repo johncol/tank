@@ -6,7 +6,9 @@ import path from "node:path";
 import { parseDocument } from "yaml";
 import { pageAdapter } from "../adapter.js";
 import { adfToMarkdown } from "../../markdown.js";
-import { createOne, fetchOne, pushOne } from "../../../../shared/actions.js";
+import { createOne } from "../../../../shared/actions/action-create.js";
+import { fetchOne } from "../../../../shared/actions/action-fetch.js";
+import { pushOne } from "../../../../shared/actions/action-push.js";
 import {
   listManifestEntries,
   updateManifestEntry,

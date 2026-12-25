@@ -1,6 +1,6 @@
 /**
  * Checks that a tool's adapters declare every capability their other
- * capabilities depend on (see the `Adapter` typedef in shared/actions.js),
+ * capabilities depend on (see the `Adapter` typedef in shared/actions/adapter.js),
  * so a missing one fails when the tool runs, not halfway through an action.
  */
 

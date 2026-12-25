@@ -12,7 +12,9 @@ import os from "node:os";
 import path from "node:path";
 import { parseDocument } from "yaml";
 import { syntheticTestAdapter } from "../adapter.js";
-import { fetchOne, pullOne, pushOne } from "../../../../shared/actions.js";
+import { fetchOne } from "../../../../shared/actions/action-fetch.js";
+import { pullOne } from "../../../../shared/actions/action-pull.js";
+import { pushOne } from "../../../../shared/actions/action-push.js";
 import {
   listManifestEntries,
   updateManifestEntry,

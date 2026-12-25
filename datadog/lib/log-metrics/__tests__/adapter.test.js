@@ -6,7 +6,9 @@ import path from "node:path";
 import { parseDocument } from "yaml";
 import { logMetricAdapter } from "../adapter.js";
 import { formatJson } from "../../../../shared/json.js";
-import { fetchOne, pushOne, createOne } from "../../../../shared/actions.js";
+import { fetchOne } from "../../../../shared/actions/action-fetch.js";
+import { pushOne } from "../../../../shared/actions/action-push.js";
+import { createOne } from "../../../../shared/actions/action-create.js";
 import { listManifestEntries } from "../../../../shared/manifest.js";
 
 const METRIC_ID = "adapter.test.metric";

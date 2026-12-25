@@ -22,7 +22,7 @@ async function findTestFolder(client, document, testId) {
 
 /**
  * Plugs Datadog synthetic tests into the shared action engine
- * (shared/actions.js). Files are named from the test name, inside the
+ * (shared/actions/). Files are named from the test name, inside the
  * folder of the suite the test belongs to (see resolveTestFolder).
  *
  * Suite membership isn't part of a test, so pushing a test never moves it
@@ -37,7 +37,7 @@ async function findTestFolder(client, document, testId) {
  * same run. --delete removes the test from its suites first, since Datadog
  * refuses to delete a test that's still in one.
  *
- * @type {import("../../../shared/actions.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
  */
 export const syntheticTestAdapter = {
   kind: "synthetic-test",

@@ -82,7 +82,7 @@ function splitTitleHeading(markdown) {
 }
 
 /**
- * Plugs Confluence pages into the shared action engine (shared/actions.js).
+ * Plugs Confluence pages into the shared action engine (shared/actions/).
  * Files are markdown converted from the page's ADF body (see markdown.js),
  * named from the page title unless a file name is given on fetch.
  *
@@ -96,7 +96,7 @@ function splitTitleHeading(markdown) {
  * the page body, so create rewrites the file without it. Pages are created
  * in CONFLUENCE_SPACE_ID, under CONFLUENCE_PARENT_ID.
  *
- * @type {import("../../../shared/actions.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
  */
 export const pageAdapter = {
   kind: "page",

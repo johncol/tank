@@ -10,13 +10,13 @@ function buildLogMetricPath(metricId) {
 
 /**
  * Plugs Datadog log-based metrics into the shared action engine
- * (shared/actions.js). Files are named after the metric ID, and hold the
+ * (shared/actions/). Files are named after the metric ID, and hold the
  * metric's `attributes` (filter, group_by, compute).
  *
  * Datadog's log-based metrics API has no modified_at or version field, so
  * `remoteVersion` is a hash of the live definition (see hashLogMetric).
  *
- * @type {import("../../../shared/actions.js").AdapterDefinition}
+ * @type {import("../../../shared/actions/adapter.js").AdapterDefinition}
  */
 export const logMetricAdapter = {
   kind: "log-metric",

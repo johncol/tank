@@ -9,7 +9,7 @@ import { AUTO_COMMIT_VARIABLE, PROJECT_ENV_FILE_NAME } from "./config.js";
 import { wrapText } from "./wrap-text.js";
 
 /**
- * @typedef {import("./actions.js").AdapterDefinition} AdapterDefinition
+ * @typedef {import("./actions/adapter.js").AdapterDefinition} AdapterDefinition
  * @typedef {import("./cli-arguments.js").KindDefinition} KindDefinition
  */
 

@@ -1,5 +1,12 @@
 import path from "node:path";
-import * as actions from "./actions.js";
+import { fetchOne } from "./actions/action-fetch.js";
+import { pullOne } from "./actions/action-pull.js";
+import { pushOne } from "./actions/action-push.js";
+import { createOne } from "./actions/action-create.js";
+import { deleteOne } from "./actions/action-delete.js";
+import { openOne } from "./actions/action-open.js";
+import { runForEach } from "./actions/run-for-each.js";
+import { buildResult } from "./actions/results.js";
 import { assertValidCapabilities } from "./adapter-capabilities.js";
 import { UsageError, parseCliArguments } from "./cli-arguments.js";
 import { buildUsage } from "./cli-usage.js";
@@ -36,8 +43,8 @@ import {
  * `parent`, `findEntriesByName`, `buildOpenUrl`), never from a branch on
  * the kind here.
  *
- * @typedef {import("./actions.js").Adapter} Adapter
- * @typedef {import("./actions.js").AdapterDefinition} AdapterDefinition
+ * @typedef {import("./actions/adapter.js").Adapter} Adapter
+ * @typedef {import("./actions/adapter.js").AdapterDefinition} AdapterDefinition
  * @typedef {import("./cli-arguments.js").KindDefinition} KindDefinition
  * @typedef {import("./cli-arguments.js").CliOptions} CliOptions
  * @typedef {import("./summary.js").Summary} Summary
@@ -184,7 +191,7 @@ async function runAction(options, tool) {
   };
 
   if (action === "fetch") {
-    results = await actions.fetchOne(
+    results = await fetchOne(
       adapter,
       tool.createClient(),
       document,
@@ -204,7 +211,7 @@ async function runAction(options, tool) {
 
       if (!selection.entry) {
         return [
-          actions.buildResult({
+          buildResult({
             kind: adapter.kind,
             action,
             status: "failed",
@@ -219,7 +226,7 @@ async function runAction(options, tool) {
       };
     }
 
-    results = await actions.createOne(adapter, tool.createClient(), document, {
+    results = await createOne(adapter, tool.createClient(), document, {
       id,
       fileName,
       parent,
@@ -229,7 +236,7 @@ async function runAction(options, tool) {
 
     if (!selection.entry) {
       return [
-        actions.buildResult({
+        buildResult({
           kind: adapter.kind,
           id,
           action,
@@ -241,7 +248,7 @@ async function runAction(options, tool) {
 
     // Opens from the tracked entry alone: no client, no credentials, and
     // nothing to save.
-    return actions.openOne(adapter, selection.entry, {
+    return openOne(adapter, selection.entry, {
       variables: readUserVariables(tool.openVariables),
       openUrl: tool.openUrl,
     });
@@ -287,9 +294,9 @@ async function runOnTrackedEntries(
 ) {
   const { action, id, name, force } = options;
   const actionOne = {
-    pull: actions.pullOne,
-    push: actions.pushOne,
-    delete: actions.deleteOne,
+    pull: pullOne,
+    push: pushOne,
+    delete: deleteOne,
   }[/** @type {"pull" | "push" | "delete"} */ (action)];
   let results;
 
@@ -297,7 +304,7 @@ async function runOnTrackedEntries(
     // Saved after each artifact, so an interrupted bulk run keeps what
     // it already synced, rather than leaving remotes ahead of the
     // manifest.
-    results = await actions.runForEach(
+    results = await runForEach(
       adapter,
       tool.createClient(),
       document,
@@ -310,7 +317,7 @@ async function runOnTrackedEntries(
 
     if (!selection.entry) {
       return [
-        actions.buildResult({
+        buildResult({
           kind: adapter.kind,
           id,
           action,

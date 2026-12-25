@@ -2,7 +2,7 @@ import {
   findEntryById,
   listManifestEntries,
 } from "../../../shared/manifest.js";
-import { fetchOne } from "../../../shared/actions.js";
+import { fetchOne } from "../../../shared/actions/action-fetch.js";
 
 /**
  * Fetches every test in the given suite that isn't tracked yet, into the
@@ -17,7 +17,7 @@ import { fetchOne } from "../../../shared/actions.js";
  * @param {any} client
  * @param {any} document
  * @param {{ tests?: { public_id: string }[] }} suite
- * @param {import("../../../shared/actions.js").Adapter} testAdapter The
+ * @param {import("../../../shared/actions/adapter.js").Adapter} testAdapter The
  *   synthetic test adapter, with the suite's rootDir.
  * @returns {Promise<Object[]>} One fetch result per untracked test.
  */

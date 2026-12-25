@@ -6,7 +6,9 @@ import path from "node:path";
 import { parseDocument } from "yaml";
 import { syntheticSuiteAdapter } from "../adapter.js";
 import { syntheticTestAdapter } from "../../synthetic-tests/adapter.js";
-import { fetchOne, pullOne, deleteOne } from "../../../../shared/actions.js";
+import { fetchOne } from "../../../../shared/actions/action-fetch.js";
+import { pullOne } from "../../../../shared/actions/action-pull.js";
+import { deleteOne } from "../../../../shared/actions/action-delete.js";
 import {
   listManifestEntries,
   updateManifestEntry,
