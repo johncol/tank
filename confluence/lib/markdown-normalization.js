@@ -231,6 +231,49 @@ function joinWrappedParagraphLines(markdown) {
 }
 
 /**
+ * Returns the indentation of each nested list level still open after `line`,
+ * outermost first. Tracks real list nesting (not just the previous line's
+ * indentation) so a list item's wrapped continuation text -- itself indented
+ * deeper than its own marker -- doesn't get mistaken for a different nesting
+ * level when the next sibling item follows it.
+ */
+function updateOpenListIndents(openListIndents, line) {
+  if (LIST_ITEM_PATTERN.test(line)) {
+    const indent = indentWidth(line);
+    const outerIndents = openListIndents.filter(
+      (openIndent) => openIndent < indent
+    );
+
+    return [...outerIndents, indent];
+  }
+
+  // A heading or unindented paragraph ends whatever list preceded it. A
+  // blank line doesn't: a loose list keeps its levels open across it.
+  const endsList =
+    HEADING_PATTERN.test(line) ||
+    (line.trim() !== "" && isUnindentedNonListLine(line));
+
+  return endsList ? [] : openListIndents;
+}
+
+/** Whether the ADF round trip adds a blank line between two adjacent lines. */
+function needsBlankLineBetween(line, next, openListIndents) {
+  // Already blank on either side of this boundary: nothing to add.
+  if (line.trim() === "" || next.trim() === "") {
+    return false;
+  }
+
+  if (HEADING_PATTERN.test(line) || HEADING_PATTERN.test(next)) {
+    return true;
+  }
+
+  // A list item needs one unless it's a sibling of an open level.
+  return (
+    LIST_ITEM_PATTERN.test(next) && !openListIndents.includes(indentWidth(next))
+  );
+}
+
+/**
  * Inserts the blank line the ADF round trip always adds (and therefore
  * requires on the way in) at two block boundaries that are otherwise valid,
  * tighter markdown:
@@ -248,68 +291,19 @@ function insertMissingBlankLines(markdown) {
   const lines = markdown.split("\n");
   const result = [];
 
-  // Indentation of each currently open nested list level, outermost first.
-  // Tracks real list nesting (not just the previous line's indentation) so
-  // a list item's wrapped continuation text -- itself indented deeper than
-  // its own marker -- doesn't get mistaken for a different nesting level
-  // when the next sibling item follows it.
   let openListIndents = [];
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
-    result.push(line);
-
-    const lineIsHeading = HEADING_PATTERN.test(line);
-    const lineIsBlank = line.trim() === "";
-
-    if (lineIsHeading || (!lineIsBlank && isUnindentedNonListLine(line))) {
-      // A heading or unindented paragraph ends whatever list preceded it. A
-      // blank line doesn't: a loose list keeps its levels open across it.
-      openListIndents = [];
-    } else if (LIST_ITEM_PATTERN.test(line)) {
-      const indent = indentWidth(line);
-
-      while (
-        openListIndents.length > 0 &&
-        openListIndents[openListIndents.length - 1] > indent
-      ) {
-        openListIndents.pop();
-      }
-
-      if (openListIndents[openListIndents.length - 1] !== indent) {
-        openListIndents.push(indent);
-      }
-    }
-
     const next = lines[i + 1];
 
-    // Already blank on either side of this boundary: nothing to add.
-    if (next === undefined || next.trim() === "" || lineIsBlank) {
-      continue;
-    }
+    result.push(line);
+    openListIndents = updateOpenListIndents(openListIndents, line);
 
-    const nextIsHeading = HEADING_PATTERN.test(next);
-    const nextIsListItem = LIST_ITEM_PATTERN.test(next);
-    let needsBlankBeforeList = false;
-
-    if (nextIsListItem) {
-      const nextIndent = indentWidth(next);
-      let depth = openListIndents.length - 1;
-
-      while (depth >= 0 && openListIndents[depth] > nextIndent) {
-        depth--;
-      }
-
-      const isSibling = depth >= 0 && openListIndents[depth] === nextIndent;
-      needsBlankBeforeList = !isSibling;
-    }
-
-    const needsBlankLine =
-      lineIsHeading ||
-      (nextIsHeading && !lineIsHeading) ||
-      needsBlankBeforeList;
-
-    if (needsBlankLine) {
+    if (
+      next !== undefined &&
+      needsBlankLineBetween(line, next, openListIndents)
+    ) {
       result.push("");
     }
   }
