@@ -54,7 +54,6 @@
           "level": "warn",
           "options": { "max": 4 }
         },
-        // still in nursery (unstable)
         "noUselessAssignment": "error"
       },
       "style": {
