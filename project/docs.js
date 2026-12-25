@@ -1,6 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { runProjectCommand } from "./project-command.js";
+import { rejectArguments, runProjectCommand } from "./project-command.js";
 
 const USAGE = `Usage: tank docs
 
@@ -29,6 +29,7 @@ export async function runDocs(argv) {
   return runProjectCommand({
     argv,
     usage: USAGE,
+    parseArguments: rejectArguments,
     run: async (_rootDir, results) => {
       for (const docFileName of DOC_FILE_NAMES) {
         const docPath = path.join(TANK_ROOT_PATH, docFileName);

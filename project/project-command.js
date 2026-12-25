@@ -18,25 +18,20 @@ import { getErrorMessage } from "../shared/error.js";
  * gathered so far when the run stops with an error, and sets the exit code,
  * the same way as the sync tools' runCli.
  *
- * @template [Options=undefined]
+ * @template Options
  * @param {Object} command
  * @param {string[]} command.argv The arguments after the command's name.
  * @param {string} command.usage The usage text printed on --help or an
  *   invalid argument.
- * @param {(argv: string[]) => Options} [command.parseArguments] Parses the
+ * @param {(argv: string[]) => Options} command.parseArguments Parses the
  *   command's flags before it runs, throwing a UsageError on invalid ones.
- *   Without it, the command takes no arguments.
+ *   A command that takes no arguments passes `rejectArguments`.
  * @param {(rootDir: string, results: ActionResult[], options: Options) => Promise<unknown>}
  *   command.run Runs the command, pushing each result into `results` as it
  *   goes.
  * @returns {Promise<import("../shared/summary.js").Summary>}
  */
-export async function runProjectCommand({
-  argv,
-  usage,
-  parseArguments = rejectArguments,
-  run,
-}) {
+export async function runProjectCommand({ argv, usage, parseArguments, run }) {
   if (isHelpRequest(argv)) {
     return reportHelp(usage);
   }
@@ -66,11 +61,13 @@ export async function runProjectCommand({
 }
 
 /**
+ * The `parseArguments` of a command that takes no arguments.
+ *
  * @param {string[]} argv
- * @returns {any}
+ * @returns {undefined}
  * @throws {UsageError} When there's any argument.
  */
-function rejectArguments(argv) {
+export function rejectArguments(argv) {
   if (argv.length > 0) {
     throw new UsageError(`Unexpected argument "${argv[0]}".`);
   }

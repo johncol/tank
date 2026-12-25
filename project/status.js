@@ -8,7 +8,7 @@ import path from "node:path";
 import { hashContent } from "../shared/hash.js";
 import { MANIFEST_FILE_NAME } from "../shared/manifest.js";
 import { loadToolManifest, MissingManifestError } from "../shared/cli.js";
-import { runProjectCommand } from "./project-command.js";
+import { rejectArguments, runProjectCommand } from "./project-command.js";
 import { TOOLS } from "./tools.js";
 
 const USAGE = `Usage: tank status
@@ -35,6 +35,7 @@ export async function runStatus(argv) {
   return runProjectCommand({
     argv,
     usage: USAGE,
+    parseArguments: rejectArguments,
     run: (rootDir, results) => {
       return collectStatus(rootDir, { results });
     },

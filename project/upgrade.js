@@ -7,7 +7,7 @@ import { MANIFEST_FILE_NAME } from "../shared/manifest.js";
 import { applyManagedBlock } from "./managed-block.js";
 import { MANAGED_FILES } from "./managed-files.js";
 import { MIGRATIONS, runMigrations } from "./migrations.js";
-import { runProjectCommand } from "./project-command.js";
+import { rejectArguments, runProjectCommand } from "./project-command.js";
 import { appendMissingProjectSettings } from "./project-env.js";
 import { writeProjectFile } from "./project-file.js";
 import { TOOLS } from "./tools.js";
@@ -27,6 +27,7 @@ export async function runUpgrade(argv) {
   return runProjectCommand({
     argv,
     usage: USAGE,
+    parseArguments: rejectArguments,
     run: (rootDir, results) => {
       return upgradeProject(rootDir, { results });
     },
