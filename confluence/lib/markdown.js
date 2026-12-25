@@ -54,28 +54,7 @@ function stripEditorOnlyAttrs(node) {
   const cloned = { ...node };
 
   if (cloned.attrs) {
-    const attrs = { ...cloned.attrs };
-    delete attrs.localId;
-    delete attrs.colwidth;
-
-    if (cloned.type === "table") {
-      delete attrs.width;
-    }
-
-    if (cloned.type === "tableCell" || cloned.type === "tableHeader") {
-      if (attrs.colspan === 1) {
-        delete attrs.colspan;
-      }
-      if (attrs.rowspan === 1) {
-        delete attrs.rowspan;
-      }
-    }
-
-    if (cloned.type === "codeBlock") {
-      delete attrs.wrap;
-    }
-
-    cloned.attrs = attrs;
+    cloned.attrs = stripNodeAttrs(cloned.type, cloned.attrs);
   }
 
   if (cloned.content) {
@@ -87,6 +66,32 @@ function stripEditorOnlyAttrs(node) {
   }
 
   return cloned;
+}
+
+/** Returns a node's attributes without the editor's bookkeeping. */
+function stripNodeAttrs(type, originalAttrs) {
+  const attrs = { ...originalAttrs };
+  delete attrs.localId;
+  delete attrs.colwidth;
+
+  if (type === "table") {
+    delete attrs.width;
+  }
+
+  if (type === "tableCell" || type === "tableHeader") {
+    if (attrs.colspan === 1) {
+      delete attrs.colspan;
+    }
+    if (attrs.rowspan === 1) {
+      delete attrs.rowspan;
+    }
+  }
+
+  if (type === "codeBlock") {
+    delete attrs.wrap;
+  }
+
+  return attrs;
 }
 
 const UNKNOWN_NODE_FALLBACK =
