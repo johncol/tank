@@ -46,12 +46,16 @@ import {
 /** The tool's manifest doesn't exist, e.g. in a project initialized before
  * the tool was added to tank. Its message is reported without a stack. */
 export class MissingManifestError extends Error {
-  /** @param {string} rootDir The tool's folder. */
-  constructor(rootDir) {
+  /**
+   * @param {string} rootDir The tool's folder.
+   * @param {ErrorOptions} [options]
+   */
+  constructor(rootDir, options) {
     const manifestPath = `${path.basename(rootDir)}/${MANIFEST_FILE_NAME}`;
 
     super(
-      `${manifestPath} is missing. Run "tank upgrade" to create it, then run this command again.`
+      `${manifestPath} is missing. Run "tank upgrade" to create it, then run this command again.`,
+      options
     );
     this.name = "MissingManifestError";
   }
@@ -67,7 +71,7 @@ export async function loadToolManifest(rootDir) {
     return await loadManifestFile(path.join(rootDir, MANIFEST_FILE_NAME));
   } catch (error) {
     if (/** @type {NodeJS.ErrnoException} */ (error).code === "ENOENT") {
-      throw new MissingManifestError(rootDir);
+      throw new MissingManifestError(rootDir, { cause: error });
     }
 
     throw error;
@@ -78,10 +82,10 @@ export async function loadToolManifest(rootDir) {
  * action's results, since their remote writes already happened. */
 class ManifestSaveError extends Error {
   /**
-   * @param {unknown} cause
    * @param {Object[]} results
+   * @param {{ cause: unknown }} options
    */
-  constructor(cause, results) {
+  constructor(results, { cause }) {
     super(`Couldn't save the manifest: ${getErrorMessage(cause)}`, { cause });
     this.name = "ManifestSaveError";
     this.results = results;
@@ -175,7 +179,7 @@ async function runAction(options, tool) {
     try {
       await tool.saveManifest(document);
     } catch (error) {
-      throw new ManifestSaveError(error, resultsSoFar);
+      throw new ManifestSaveError(resultsSoFar, { cause: error });
     }
   };
 

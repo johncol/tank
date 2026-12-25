@@ -130,7 +130,7 @@ function parseInitArguments(argv) {
       allowPositionals: false,
     }));
   } catch (error) {
-    throw new UsageError(getErrorMessage(error));
+    throw new UsageError(getErrorMessage(error), { cause: error });
   }
 
   /** @type {Record<string, string>} */

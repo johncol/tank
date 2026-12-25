@@ -57,7 +57,7 @@
         "noUselessAssignment": "error"
       },
       "style": {
-        "useErrorCause": "warn"
+        "useErrorCause": "error"
       },
       "suspicious": {
         "noAssignInExpressions": "error",

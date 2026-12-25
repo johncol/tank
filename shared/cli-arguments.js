@@ -38,8 +38,12 @@ export const ACTIONS_ALLOWING_ALL_ENTRIES = ["pull", "push"];
 
 /** An invalid command line. Its message is reported with the usage text. */
 export class UsageError extends Error {
-  constructor(message) {
-    super(message);
+  /**
+   * @param {string} message
+   * @param {ErrorOptions} [options]
+   */
+  constructor(message, options) {
+    super(message, options);
     this.name = "UsageError";
   }
 }
@@ -89,7 +93,7 @@ export function parseCliArguments(argv, kinds) {
       allowPositionals: false,
     }));
   } catch (error) {
-    throw new UsageError(getErrorMessage(error));
+    throw new UsageError(getErrorMessage(error), { cause: error });
   }
 
   const adapter = selectAdapter(values, kindDefinitions);
