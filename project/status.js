@@ -55,59 +55,69 @@ export async function collectStatus(
   { results = [], tools = TOOLS } = {}
 ) {
   for (const tool of tools) {
-    const toolDir = path.join(rootDir, tool.name);
-    let entries;
-
-    try {
-      ({ entries } = await loadToolManifest(toolDir));
-    } catch (error) {
-      if (!(error instanceof MissingManifestError)) {
-        throw error;
-      }
-
-      results.push({
-        path: `${tool.name}/${MANIFEST_FILE_NAME}`,
-        action: ACTION,
-        status: "failed",
-        message: error.message,
-      });
-      continue;
-    }
-
-    const trackedPaths = new Set();
-
-    for (const entry of entries) {
-      trackedPaths.add(entry.path);
-      const content = await readFileOrNull(path.join(toolDir, entry.path));
-      const state = findTrackedFileState(content, entry);
-
-      if (state !== null) {
-        results.push({
-          kind: entry.kind,
-          id: entry.id,
-          path: `${tool.name}/${entry.path}`,
-          action: ACTION,
-          status: "success",
-          state,
-          message: TRACKED_FILE_MESSAGES[state],
-        });
-      }
-    }
-
-    for (const filePath of await listSyncedFiles(toolDir)) {
-      if (!trackedPaths.has(filePath)) {
-        results.push({
-          path: `${tool.name}/${filePath}`,
-          action: ACTION,
-          status: "success",
-          state: "untracked",
-          message: `Not tracked in ${tool.name}/${MANIFEST_FILE_NAME}.`,
-        });
-      }
-    }
+    await collectToolStatus(rootDir, tool, results);
   }
 
   return results;
+}
+
+/**
+ * Pushes one tool's results, as `collectStatus` describes them.
+ * @param {string} rootDir The project root.
+ * @param {import("./tools.js").Tool} tool
+ * @param {Object[]} results
+ */
+async function collectToolStatus(rootDir, tool, results) {
+  const toolDir = path.join(rootDir, tool.name);
+  let entries;
+
+  try {
+    ({ entries } = await loadToolManifest(toolDir));
+  } catch (error) {
+    if (!(error instanceof MissingManifestError)) {
+      throw error;
+    }
+
+    results.push({
+      path: `${tool.name}/${MANIFEST_FILE_NAME}`,
+      action: ACTION,
+      status: "failed",
+      message: error.message,
+    });
+    return;
+  }
+
+  const trackedPaths = new Set();
+
+  for (const entry of entries) {
+    trackedPaths.add(entry.path);
+    const content = await readFileOrNull(path.join(toolDir, entry.path));
+    const state = findTrackedFileState(content, entry);
+
+    if (state !== null) {
+      results.push({
+        kind: entry.kind,
+        id: entry.id,
+        path: `${tool.name}/${entry.path}`,
+        action: ACTION,
+        status: "success",
+        state,
+        message: TRACKED_FILE_MESSAGES[state],
+      });
+    }
+  }
+
+  for (const filePath of await listSyncedFiles(toolDir)) {
+    if (!trackedPaths.has(filePath)) {
+      results.push({
+        path: `${tool.name}/${filePath}`,
+        action: ACTION,
+        status: "success",
+        state: "untracked",
+        message: `Not tracked in ${tool.name}/${MANIFEST_FILE_NAME}.`,
+      });
+    }
+  }
 }
 
 /**
