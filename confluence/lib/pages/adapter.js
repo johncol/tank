@@ -62,10 +62,11 @@ function normalizeAdfCommentAttrs(markdown) {
 }
 
 /**
- * Strict on purpose, trailing newlines included: Confluence trims them, so a
- * push whose only change is an editor-added newline would have no effect on
- * the page. Failing tells the user nothing would change instead of reporting
- * a push that did nothing. Don't relax this to ignore trailing newlines.
+ * Whether markdown survives the conversion to Confluence's format and back
+ * unchanged. Strict on purpose: push and create run normalizeMarkdown first,
+ * which already fixes harmless differences such as trailing newlines, so
+ * what still differs here may be a real loss. To accept another harmless
+ * difference, add it to normalizeMarkdown instead of relaxing this check.
  *
  * @param {string} markdown
  */
