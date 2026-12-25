@@ -1,3 +1,7 @@
+/**
+ * @typedef {import("../shared/manifest.js").ManifestEntry} ManifestEntry
+ */
+
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { hashContent } from "../shared/hash.js";
@@ -71,6 +75,7 @@ export async function collectStatus(
  */
 async function collectToolStatus(rootDir, tool, results) {
   const toolDir = path.join(rootDir, tool.name);
+  /** @type {ManifestEntry[]} */
   let entries;
 
   try {
@@ -125,7 +130,7 @@ async function collectToolStatus(rootDir, tool, results) {
 /**
  * @param {string | null} content The tracked file's content, or null when
  *   it doesn't exist.
- * @param {import("../shared/manifest.js").ManifestEntry} entry
+ * @param {ManifestEntry} entry
  * @returns {"missing" | "modified" | null} Null when the file is in sync.
  */
 function findTrackedFileState(content, entry) {

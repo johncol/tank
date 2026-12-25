@@ -110,6 +110,10 @@ export function stringifyManifest(document) {
  * or creating a brand-new one (left to its own defaults, the YAML writer
  * only quotes a new plain string when it judges quoting necessary to avoid
  * ambiguity with another YAML type).
+ *
+ * @param {any} document
+ * @param {string} key
+ * @param {Partial<Omit<ManifestEntry, "path">>} patch
  */
 export function updateManifestEntry(document, key, patch) {
   // An emptied manifest has no contents (see `removeManifestEntry`).

@@ -267,7 +267,12 @@ export async function createOne(
     updateManifestEntry(
       document,
       artifactPath,
-      buildEntryFields(adapter, createdId, description, description.content)
+      buildEntryFields(
+        adapter,
+        /** @type {string} */ (createdId),
+        description,
+        description.content
+      )
     );
 
     const results = [

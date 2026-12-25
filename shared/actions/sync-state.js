@@ -1,3 +1,9 @@
+/**
+ * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./adapter.js").RemoteDescription} RemoteDescription
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ */
+
 import { hashContent } from "../hash.js";
 import { getErrorStatus } from "../error.js";
 
@@ -16,7 +22,7 @@ export async function getRemoteOrNull(adapter, client, id) {
 
 /**
  * @param {string | null} localContent Null when the file is missing.
- * @param {import("../manifest.js").ManifestEntry} entry
+ * @param {ManifestEntry} entry
  * @returns {boolean}
  */
 export function isLocalContentChanged(localContent, entry) {
@@ -25,6 +31,13 @@ export function isLocalContentChanged(localContent, entry) {
   );
 }
 
+/**
+ * @param {Adapter} adapter
+ * @param {string} id
+ * @param {RemoteDescription} description
+ * @param {string} content The local file's content after the sync.
+ * @returns {Omit<ManifestEntry, "path">}
+ */
 export function buildEntryFields(adapter, id, description, content) {
   return {
     kind: adapter.kind,
