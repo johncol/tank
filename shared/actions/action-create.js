@@ -8,17 +8,14 @@ import {
   listManifestEntries,
   updateManifestEntry,
 } from "../manifest.js";
-import { parseKebabCaseName } from "../slug.js";
 import { getErrorMessage, getErrorStatus } from "../error.js";
+import { parseFileName } from "./file-name.js";
 import {
   readLocalFile,
   resolveFilePath,
   writeLocalFile,
 } from "./local-files.js";
-import {
-  buildInvalidFileNameMessage,
-  buildTrackedByAnotherEntryMessage,
-} from "./messages.js";
+import { buildTrackedByAnotherEntryMessage } from "./messages.js";
 import { addChildToParent, checkParentIsSynced } from "./parents.js";
 import {
   buildFailedResults,
@@ -26,6 +23,134 @@ import {
   buildUnsupportedResult,
 } from "./results.js";
 import { buildEntryFields, getRemoteOrNull } from "./sync-state.js";
+
+/**
+ * Whether the adapter declares everything --create needs.
+ *
+ * @param {Adapter} adapter
+ * @returns {adapter is Adapter &
+ *   Required<Pick<Adapter, "buildCreatePath" | "createRemote">>}
+ */
+function supportsCreate(adapter) {
+  const canAssignId =
+    Boolean(adapter.findRemoteIdByContent) && Boolean(adapter.getCreatedId);
+
+  return (
+    adapter.actions.includes("create") &&
+    Boolean(adapter.buildCreatePath) &&
+    Boolean(adapter.createRemote) &&
+    (!adapter.assignsIdOnCreate || canAssignId)
+  );
+}
+
+/** @returns {string | null} Why this target can't be created. */
+function findTargetProblem(adapter, { id, fileName, parent }) {
+  if (adapter.assignsIdOnCreate) {
+    if (id !== undefined || fileName === undefined) {
+      return `${adapter.label} IDs are assigned by ${adapter.systemName}: pass a file name, not an ID.`;
+    }
+  } else if (id === undefined || fileName !== undefined) {
+    return `Pass the ${adapter.label} ID, not a file name.`;
+  }
+
+  if (parent && adapter.parent?.kind !== parent.adapter.kind) {
+    return `A ${adapter.kind} can't be created inside a ${parent.adapter.kind}.`;
+  }
+
+  return null;
+}
+
+/**
+ * Reads the local file a new artifact is created from.
+ *
+ * @returns {Promise<{ content: string, failure: null } |
+ *   { content: null, failure: string }>}
+ */
+async function readNewContent(adapter, document, artifactPath) {
+  if (isPathTracked(document, artifactPath)) {
+    return {
+      content: null,
+      failure: `${buildTrackedByAnotherEntryMessage(document, artifactPath)} Use --push to update it instead.`,
+    };
+  }
+
+  const rawContent = await readLocalFile(
+    resolveFilePath(adapter, artifactPath)
+  );
+
+  if (rawContent === null) {
+    return {
+      content: null,
+      failure: `${artifactPath} doesn't exist. Write the new ${adapter.kind} to it first.`,
+    };
+  }
+
+  const content = adapter.normalizeContent
+    ? adapter.normalizeContent(rawContent)
+    : rawContent;
+
+  return { content, failure: null };
+}
+
+/**
+ * @returns {Promise<string | null>} The ID of the remote that already is
+ *   what would be created, or null.
+ */
+async function findExistingRemoteId(adapter, client, id, content) {
+  if (adapter.assignsIdOnCreate) {
+    return /** @type {NonNullable<Adapter["findRemoteIdByContent"]>} */ (
+      adapter.findRemoteIdByContent
+    )(client, content);
+  }
+
+  const remote = await getRemoteOrNull(adapter, client, id);
+
+  return remote === null ? null : /** @type {string} */ (id);
+}
+
+/**
+ * Creates the remote, unless it already exists.
+ *
+ * @returns {Promise<{ createdRemote?: any, failure: string | null }>}
+ */
+async function createRemoteUnlessExists(adapter, client, id, content) {
+  /** @param {string} subject */
+  const alreadyExists = (subject) => ({
+    failure: `${subject}. Use --fetch to track it instead.`,
+  });
+  const existingRemoteId = await findExistingRemoteId(
+    adapter,
+    client,
+    id,
+    content
+  );
+
+  if (existingRemoteId !== null) {
+    const sameTitle = adapter.assignsIdOnCreate ? " with the same title" : "";
+
+    return alreadyExists(
+      `${adapter.label} ${existingRemoteId} already exists in ${adapter.systemName}${sameTitle}`
+    );
+  }
+
+  try {
+    const createdRemote = await adapter.createRemote(client, id, content);
+
+    return { createdRemote, failure: null };
+  } catch (error) {
+    // The remote can appear between the check above and the create.
+    if (getErrorStatus(error) !== 409) {
+      throw error;
+    }
+
+    // Kinds that get their ID from the remote don't know it yet.
+    const subject = adapter.assignsIdOnCreate
+      ? `${adapter.label} with the same title`
+      : `${adapter.label} ${id}`;
+
+    return alreadyExists(`${subject} already exists in ${adapter.systemName}`);
+  }
+}
 
 /**
  * --create: starts tracking a new artifact written locally. Never takes
@@ -53,59 +178,37 @@ export async function createOne(
   const fail = (message) =>
     buildFailedResults(adapter, action, createdId, artifactPath, message);
 
-  if (
-    !adapter.actions.includes(action) ||
-    !adapter.buildCreatePath ||
-    !adapter.createRemote ||
-    (adapter.assignsIdOnCreate &&
-      (!adapter.findRemoteIdByContent || !adapter.getCreatedId))
-  ) {
+  if (!supportsCreate(adapter)) {
     return [buildUnsupportedResult(adapter, id, undefined, action)];
   }
 
-  if (adapter.assignsIdOnCreate) {
-    if (id !== undefined || fileName === undefined) {
-      return fail(
-        `${adapter.label} IDs are assigned by ${adapter.systemName}: pass a file name, not an ID.`
-      );
-    }
-  } else if (id === undefined || fileName !== undefined) {
-    return fail(`Pass the ${adapter.label} ID, not a file name.`);
+  const targetFailure = findTargetProblem(adapter, { id, fileName, parent });
+
+  if (targetFailure !== null) {
+    return fail(targetFailure);
   }
 
-  if (parent && adapter.parent?.kind !== parent.adapter.kind) {
-    return fail(
-      `A ${adapter.kind} can't be created inside a ${parent.adapter.kind}.`
-    );
-  }
+  const { parsedFileName, failure: fileNameFailure } = parseFileName(
+    adapter,
+    fileName
+  );
 
-  let parsedFileName;
-
-  if (fileName !== undefined) {
-    parsedFileName = parseKebabCaseName(fileName, adapter.fileNameSuffix);
-
-    if (parsedFileName === null) {
-      return fail(
-        buildInvalidFileNameMessage(fileName, adapter.fileNameSuffix)
-      );
-    }
+  if (fileNameFailure !== null) {
+    return fail(fileNameFailure);
   }
 
   try {
-    if (id !== undefined) {
-      const existingEntry = findEntryById(
-        listManifestEntries(document),
-        adapter.kind,
-        id
+    const existingEntry =
+      id === undefined
+        ? undefined
+        : findEntryById(listManifestEntries(document), adapter.kind, id);
+
+    if (existingEntry) {
+      artifactPath = existingEntry.path;
+
+      return fail(
+        `${adapter.label} ${id} is already tracked. Use --push to update it instead.`
       );
-
-      if (existingEntry) {
-        artifactPath = existingEntry.path;
-
-        return fail(
-          `${adapter.label} ${id} is already tracked. Use --push to update it instead.`
-        );
-      }
     }
 
     artifactPath = adapter.buildCreatePath({
@@ -114,71 +217,29 @@ export async function createOne(
       parentEntry: parent?.entry,
     });
 
-    if (isPathTracked(document, artifactPath)) {
-      return fail(
-        `${buildTrackedByAnotherEntryMessage(document, artifactPath)} Use --push to update it instead.`
-      );
+    const { content, failure: contentFailure } = await readNewContent(
+      adapter,
+      document,
+      artifactPath
+    );
+
+    if (contentFailure !== null) {
+      return fail(contentFailure);
     }
 
-    const filePath = resolveFilePath(adapter, artifactPath);
-    const rawLocalContent = await readLocalFile(filePath);
+    const parentFailure = parent
+      ? await checkParentIsSynced(client, parent)
+      : null;
 
-    if (rawLocalContent === null) {
-      return fail(
-        `${artifactPath} doesn't exist. Write the new ${adapter.kind} to it first.`
-      );
+    if (parentFailure !== null) {
+      return fail(parentFailure);
     }
 
-    const localContent = adapter.normalizeContent
-      ? adapter.normalizeContent(rawLocalContent)
-      : rawLocalContent;
+    const { createdRemote, failure: remoteFailure } =
+      await createRemoteUnlessExists(adapter, client, id, content);
 
-    if (parent) {
-      const parentMessage = await checkParentIsSynced(client, parent);
-
-      if (parentMessage !== null) {
-        return fail(parentMessage);
-      }
-    }
-
-    let existingRemoteId;
-
-    if (adapter.assignsIdOnCreate) {
-      existingRemoteId =
-        await /** @type {NonNullable<Adapter["findRemoteIdByContent"]>} */ (
-          adapter.findRemoteIdByContent
-        )(client, localContent);
-    } else {
-      const remote = await getRemoteOrNull(adapter, client, id);
-      existingRemoteId = remote === null ? null : id;
-    }
-
-    if (existingRemoteId !== null) {
-      const sameTitle = adapter.assignsIdOnCreate ? " with the same title" : "";
-
-      return fail(
-        `${adapter.label} ${existingRemoteId} already exists in ${adapter.systemName}${sameTitle}. Use --fetch to track it instead.`
-      );
-    }
-
-    let createdRemote;
-
-    try {
-      createdRemote = await adapter.createRemote(client, id, localContent);
-    } catch (error) {
-      // The remote can appear between the check above and the create.
-      if (getErrorStatus(error) === 409) {
-        // Kinds that get their ID from the remote don't know it yet.
-        const subject = adapter.assignsIdOnCreate
-          ? `${adapter.label} with the same title`
-          : `${adapter.label} ${id}`;
-
-        return fail(
-          `${subject} already exists in ${adapter.systemName}. Use --fetch to track it instead.`
-        );
-      }
-
-      throw error;
+    if (remoteFailure !== null) {
+      return fail(remoteFailure);
     }
 
     if (adapter.assignsIdOnCreate) {
@@ -189,7 +250,10 @@ export async function createOne(
 
     const description = adapter.describeRemote(createdRemote);
 
-    await writeLocalFile(filePath, description.content);
+    await writeLocalFile(
+      resolveFilePath(adapter, artifactPath),
+      description.content
+    );
     updateManifestEntry(
       document,
       artifactPath,

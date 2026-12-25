@@ -10,7 +10,7 @@
       "complexity": {
         "noAdjacentSpacesInRegex": "error",
         "noExcessiveCognitiveComplexity": {
-          "level": "warn",
+          "level": "error",
           "options": { "maxAllowedComplexity": 15 }
         },
         "noExtraBooleanCast": "error",

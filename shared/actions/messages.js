@@ -36,10 +36,6 @@ export function buildRemoteChangedMessage(
   return `${adapter.label} ${describeRemoteChange(entry, liveRemoteVersion)}. Pull it first, or use --force to ${consequence}.`;
 }
 
-export function buildInvalidFileNameMessage(fileName, fileNameSuffix) {
-  return `"${fileName}" isn't a valid file name: it must be kebab-case (lowercase letters, digits, and single hyphens), with or without a trailing "${fileNameSuffix}".`;
-}
-
 export function buildTrackedByAnotherEntryMessage(document, artifactPath) {
   const otherId = document.getIn([artifactPath, "id"]);
 

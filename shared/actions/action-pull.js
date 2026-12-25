@@ -34,6 +34,76 @@ import {
   isLocalContentChanged,
 } from "./sync-state.js";
 
+/** @returns {Promise<string | null>} Why the artifact can't move there. */
+async function findMoveProblem(adapter, document, { targetPath, force }) {
+  const move = `${adapter.label} should move to ${targetPath}, but`;
+
+  if (isPathTracked(document, targetPath)) {
+    return `${move} ${buildTrackedByAnotherEntryMessage(document, targetPath)} Untrack the other entry first.`;
+  }
+
+  if (!force && (await fileExists(resolveFilePath(adapter, targetPath)))) {
+    return `${move} that file already exists and isn't tracked in the manifest. Remove or rename it, or use --force to overwrite it.`;
+  }
+
+  return null;
+}
+
+/**
+ * Brings the local file and its entry up to date with the remote, moving
+ * them when the artifact belongs at another path now.
+ *
+ * @returns {Promise<"success" | "skipped">} "skipped" when nothing changed.
+ */
+async function applyRemote(
+  adapter,
+  document,
+  entry,
+  { targetPath, localContent, description }
+) {
+  const isMoving = targetPath !== entry.path;
+  const isLocalFileIntact =
+    localContent !== null && hashContent(localContent) === entry.contentHash;
+  const isRemoteContentUnchanged =
+    hashContent(description.content) === entry.contentHash;
+
+  if (!isMoving && isLocalFileIntact && isRemoteContentUnchanged) {
+    if (description.remoteVersion === entry.remoteVersion) {
+      return "skipped";
+    }
+
+    // Only the remote's version moved on: the file is already right, so
+    // track the new version without rewriting the file.
+    updateManifestEntry(document, entry.path, {
+      title: description.title,
+      remoteVersion: description.remoteVersion,
+    });
+
+    return "success";
+  }
+
+  await writeLocalFile(
+    resolveFilePath(adapter, targetPath),
+    description.content
+  );
+
+  if (isMoving) {
+    const filePath = resolveFilePath(adapter, entry.path);
+
+    await rm(filePath, { force: true });
+    await removeFolderIfEmpty(path.dirname(filePath));
+    removeManifestEntry(document, entry.path);
+  }
+
+  updateManifestEntry(
+    document,
+    targetPath,
+    buildEntryFields(adapter, entry.id, description, description.content)
+  );
+
+  return "success";
+}
+
 /**
  * --pull: remote to local.
  *
@@ -69,8 +139,9 @@ export async function pullOne(
       return fail(buildRemoteMissingMessage(adapter, entry.id, action));
     }
 
-    const filePath = resolveFilePath(adapter, entry.path);
-    const localContent = await readLocalFile(filePath);
+    const localContent = await readLocalFile(
+      resolveFilePath(adapter, entry.path)
+    );
 
     if (!force && isLocalContentChanged(localContent, entry)) {
       return fail(buildUnsyncedLocalChangesMessage(action));
@@ -79,83 +150,31 @@ export async function pullOne(
     const targetPath = adapter.buildPullPath
       ? await adapter.buildPullPath({ client, document, entry, remote })
       : entry.path;
-    const targetFilePath = resolveFilePath(adapter, targetPath);
     const isMoving = targetPath !== entry.path;
 
-    if (isMoving && isPathTracked(document, targetPath)) {
-      return fail(
-        `${adapter.label} should move to ${targetPath}, but ${buildTrackedByAnotherEntryMessage(document, targetPath)} Untrack the other entry first.`
-      );
-    }
+    if (isMoving) {
+      const moveFailure = await findMoveProblem(adapter, document, {
+        targetPath,
+        force,
+      });
 
-    if (isMoving && !force && (await fileExists(targetFilePath))) {
-      return fail(
-        `${adapter.label} should move to ${targetPath}, but that file already exists and isn't tracked in the manifest. Remove or rename it, or use --force to overwrite it.`
-      );
+      if (moveFailure !== null) {
+        return fail(moveFailure);
+      }
     }
 
     const description = adapter.describeRemote(remote);
-    const followUpResults = async () =>
-      adapter.afterPull
-        ? await adapter.afterPull(client, document, remote, {
-            force: false,
-            followUpAdapter: /** @type {Adapter} */ (followUpAdapter),
-          })
-        : [];
-
-    const isLocalFileIntact =
-      localContent !== null && hashContent(localContent) === entry.contentHash;
-    const isRemoteContentUnchanged =
-      hashContent(description.content) === entry.contentHash;
-
-    if (!isMoving && isLocalFileIntact && isRemoteContentUnchanged) {
-      if (description.remoteVersion === entry.remoteVersion) {
-        return [
-          buildResult({
-            kind: adapter.kind,
-            id: entry.id,
-            path: entry.path,
-            action,
-            status: "skipped",
-            remoteVersion: entry.remoteVersion,
-          }),
-          ...(await followUpResults()),
-        ];
-      }
-
-      // Only the remote's version moved on: the file is already right, so
-      // track the new version without rewriting the file.
-      updateManifestEntry(document, entry.path, {
-        title: description.title,
-        remoteVersion: description.remoteVersion,
-      });
-
-      return [
-        buildResult({
-          kind: adapter.kind,
-          id: entry.id,
-          path: entry.path,
-          action,
-          status: "success",
-          remoteVersion: description.remoteVersion,
-        }),
-        ...(await followUpResults()),
-      ];
-    }
-
-    await writeLocalFile(targetFilePath, description.content);
-
-    if (isMoving) {
-      await rm(filePath, { force: true });
-      await removeFolderIfEmpty(path.dirname(filePath));
-      removeManifestEntry(document, entry.path);
-    }
-
-    updateManifestEntry(
-      document,
+    const status = await applyRemote(adapter, document, entry, {
       targetPath,
-      buildEntryFields(adapter, entry.id, description, description.content)
-    );
+      localContent,
+      description,
+    });
+    const followUpResults = adapter.afterPull
+      ? await adapter.afterPull(client, document, remote, {
+          force: false,
+          followUpAdapter: /** @type {Adapter} */ (followUpAdapter),
+        })
+      : [];
 
     return [
       buildResult({
@@ -163,11 +182,11 @@ export async function pullOne(
         id: entry.id,
         path: targetPath,
         action,
-        status: "success",
+        status,
         remoteVersion: description.remoteVersion,
         movedFrom: isMoving ? entry.path : undefined,
       }),
-      ...(await followUpResults()),
+      ...followUpResults,
     ];
   } catch (error) {
     return fail(getErrorMessage(error));

@@ -8,19 +8,33 @@ import {
   listManifestEntries,
   updateManifestEntry,
 } from "../manifest.js";
-import { parseKebabCaseName } from "../slug.js";
 import { getErrorMessage } from "../error.js";
+import { parseFileName } from "./file-name.js";
 import { fileExists, resolveFilePath, writeLocalFile } from "./local-files.js";
-import {
-  buildInvalidFileNameMessage,
-  buildTrackedByAnotherEntryMessage,
-} from "./messages.js";
+import { buildTrackedByAnotherEntryMessage } from "./messages.js";
 import {
   buildFailedResults,
   buildResult,
   buildUnsupportedResult,
 } from "./results.js";
 import { buildEntryFields, getRemoteOrNull } from "./sync-state.js";
+
+/** @returns {Promise<string | null>} Why the path can't be fetched into. */
+async function findFetchPathProblem(
+  adapter,
+  document,
+  { artifactPath, force }
+) {
+  if (isPathTracked(document, artifactPath)) {
+    return buildTrackedByAnotherEntryMessage(document, artifactPath);
+  }
+
+  if (!force && (await fileExists(resolveFilePath(adapter, artifactPath)))) {
+    return `${artifactPath} already exists and isn't tracked in the manifest. Remove or rename it, or use --force to overwrite it.`;
+  }
+
+  return null;
+}
 
 /**
  * --fetch: starts tracking an existing remote artifact. `fileName` names
@@ -51,20 +65,17 @@ export async function fetchOne(
     return [buildUnsupportedResult(adapter, id, undefined, action)];
   }
 
-  let parsedFileName;
+  if (fileName !== undefined && !adapter.allowsFileName) {
+    return fail(`A file name isn't supported for ${adapter.kind}.`);
+  }
 
-  if (fileName !== undefined) {
-    if (!adapter.allowsFileName) {
-      return fail(`A file name isn't supported for ${adapter.kind}.`);
-    }
+  const { parsedFileName, failure: fileNameFailure } = parseFileName(
+    adapter,
+    fileName
+  );
 
-    parsedFileName = parseKebabCaseName(fileName, adapter.fileNameSuffix);
-
-    if (parsedFileName === null) {
-      return fail(
-        buildInvalidFileNameMessage(fileName, adapter.fileNameSuffix)
-      );
-    }
+  if (fileNameFailure !== null) {
+    return fail(fileNameFailure);
   }
 
   let artifactPath;
@@ -99,19 +110,13 @@ export async function fetchOne(
       fileName: parsedFileName,
     });
     const filePath = resolveFilePath(adapter, artifactPath);
+    const pathFailure = await findFetchPathProblem(adapter, document, {
+      artifactPath,
+      force,
+    });
 
-    if (isPathTracked(document, artifactPath)) {
-      return fail(
-        buildTrackedByAnotherEntryMessage(document, artifactPath),
-        artifactPath
-      );
-    }
-
-    if (!force && (await fileExists(filePath))) {
-      return fail(
-        `${artifactPath} already exists and isn't tracked in the manifest. Remove or rename it, or use --force to overwrite it.`,
-        artifactPath
-      );
+    if (pathFailure !== null) {
+      return fail(pathFailure, artifactPath);
     }
 
     const description = adapter.describeRemote(remote);

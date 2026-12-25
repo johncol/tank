@@ -18,6 +18,27 @@ import {
 import { buildEntryFields, getRemoteOrNull } from "./sync-state.js";
 
 /**
+ * Runs the adapter's push checks, skipping the forceable ones with --force.
+ *
+ * @returns {Promise<string | null>} The first failure message, or null.
+ */
+async function findPushCheckProblem(adapter, context, { force }) {
+  for (const pushCheck of adapter.pushChecks ?? []) {
+    if (force && pushCheck.forceable) {
+      continue;
+    }
+
+    const message = await pushCheck.check(context);
+
+    if (message) {
+      return message;
+    }
+  }
+
+  return null;
+}
+
+/**
  * --push: local to remote.
  *
  * @returns {Promise<Object[]>} The push result.
@@ -79,16 +100,14 @@ export async function pushOne(
       ];
     }
 
-    for (const pushCheck of adapter.pushChecks ?? []) {
-      if (force && pushCheck.forceable) {
-        continue;
-      }
+    const checkFailure = await findPushCheckProblem(
+      adapter,
+      { entry, content, liveRemote },
+      { force }
+    );
 
-      const message = await pushCheck.check({ entry, content, liveRemote });
-
-      if (message) {
-        return fail(message);
-      }
+    if (checkFailure !== null) {
+      return fail(checkFailure);
     }
 
     const updatedRemote = await adapter.updateRemote(

@@ -25,6 +25,79 @@ import {
 import { getRemoteOrNull, isLocalContentChanged } from "./sync-state.js";
 
 /**
+ * @returns {string | null} Why the remote, as it is now, can't be deleted
+ *   without --force.
+ */
+function findRemoteProblem(adapter, entry, liveRemote) {
+  if (liveRemote === null) {
+    return buildRemoteMissingMessage(adapter, entry.id, "delete");
+  }
+
+  const liveRemoteVersion = adapter.describeRemote(liveRemote).remoteVersion;
+
+  if (liveRemoteVersion !== entry.remoteVersion) {
+    return buildRemoteChangedMessage(
+      adapter,
+      entry,
+      liveRemoteVersion,
+      "delete"
+    );
+  }
+
+  return null;
+}
+
+/**
+ * Removes the child from each parent, stopping at the first failure.
+ *
+ * @returns {Promise<{ parentResults: Object[], failure: string | null }>}
+ *   The results of the parents already changed, and why the next one failed.
+ */
+async function removeFromParents(adapter, client, document, parents, childId) {
+  const parentResults = [];
+
+  for (const parent of parents) {
+    try {
+      parentResults.push(
+        await updateParentChildren(
+          adapter,
+          client,
+          document,
+          parent,
+          childId,
+          "delete"
+        )
+      );
+    } catch (error) {
+      return {
+        parentResults,
+        failure: `Removing it from ${parent.adapter.kind} ${parent.entry.id} failed: ${getErrorMessage(error)} Nothing was deleted. Run --delete again.`,
+      };
+    }
+  }
+
+  return { parentResults, failure: null };
+}
+
+/** @returns {Promise<string | null>} Why the remote delete failed. */
+async function deleteRemoteArtifact(adapter, client, id, parentResults) {
+  try {
+    await /** @type {NonNullable<Adapter["deleteRemote"]>} */ (
+      adapter.deleteRemote
+    )(client, id);
+
+    return null;
+  } catch (error) {
+    const removedNote =
+      parentResults.length > 0
+        ? ` It was already removed from its ${parentResults[0].kind} (see below). Run --delete again.`
+        : "";
+
+    return `${getErrorMessage(error)}${removedNote}`;
+  }
+}
+
+/**
  * --delete: deletes the remote artifact and stops tracking it. For kinds
  * with a `parent`, first removes it from the parents it belongs to, which
  * must all be tracked and synced.
@@ -63,20 +136,12 @@ export async function deleteOne(
     }
 
     const liveRemote = await getRemoteOrNull(adapter, client, entry.id);
+    const remoteFailure = force
+      ? null
+      : findRemoteProblem(adapter, entry, liveRemote);
 
-    if (!force && liveRemote === null) {
-      return fail(buildRemoteMissingMessage(adapter, entry.id, action));
-    }
-
-    if (liveRemote !== null) {
-      const liveRemoteVersion =
-        adapter.describeRemote(liveRemote).remoteVersion;
-
-      if (!force && liveRemoteVersion !== entry.remoteVersion) {
-        return fail(
-          buildRemoteChangedMessage(adapter, entry, liveRemoteVersion, action)
-        );
-      }
+    if (remoteFailure !== null) {
+      return fail(remoteFailure);
     }
 
     // Built before anything is deleted, so it can still read what the
@@ -105,51 +170,32 @@ export async function deleteOne(
       return fail(failure);
     }
 
-    const parentResults = [];
+    const { parentResults, failure: parentFailure } = await removeFromParents(
+      adapter,
+      client,
+      document,
+      parents,
+      entry.id
+    );
 
-    for (const parent of parents) {
-      try {
-        parentResults.push(
-          await updateParentChildren(
-            adapter,
-            client,
-            document,
-            parent,
-            entry.id,
-            action
-          )
-        );
-      } catch (error) {
-        return [
-          ...fail(
-            `Removing it from ${parent.adapter.kind} ${parent.entry.id} failed: ${getErrorMessage(error)} Nothing was deleted. Run --delete again.`
-          ),
-          ...parentResults,
-        ];
-      }
+    if (parentFailure !== null) {
+      return [...fail(parentFailure), ...parentResults];
     }
 
-    if (liveRemote !== null) {
-      try {
-        await adapter.deleteRemote(client, entry.id);
-      } catch (error) {
-        const removedNote =
-          parentResults.length > 0
-            ? ` It was already removed from its ${parentAdapter?.kind} (see below). Run --delete again.`
-            : "";
+    const deleteFailure =
+      liveRemote === null
+        ? null
+        : await deleteRemoteArtifact(adapter, client, entry.id, parentResults);
 
-        return [
-          ...fail(`${getErrorMessage(error)}${removedNote}`),
-          ...parentResults,
-        ];
-      }
+    if (deleteFailure !== null) {
+      return [...fail(deleteFailure), ...parentResults];
     }
 
     await rm(filePath, { force: true });
     await removeFolderIfEmpty(path.dirname(filePath));
     removeManifestEntry(document, entry.path);
 
-    const results = [
+    return [
       buildResult({
         kind: adapter.kind,
         id: entry.id,
@@ -160,8 +206,6 @@ export async function deleteOne(
       }),
       ...parentResults,
     ];
-
-    return results;
   } catch (error) {
     return fail(getErrorMessage(error));
   }
