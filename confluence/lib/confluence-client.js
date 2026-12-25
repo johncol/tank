@@ -1,3 +1,5 @@
+/** @typedef {import("extended-markdown-adf-parser").ADFDocument} ADFDocument */
+
 import { requestJson } from "../../shared/http.js";
 import { trimTrailingSlashes } from "../../shared/url.js";
 import {
@@ -97,6 +99,8 @@ export class ConfluenceClient {
   /**
    * Creates a page with the given title and ADF body in
    * CONFLUENCE_SPACE_ID, under CONFLUENCE_PARENT_ID.
+   *
+   * @param {{ title: string, adf: ADFDocument }} page
    */
   async createPage({ title, adf }) {
     return this.request("/pages", {
@@ -114,7 +118,10 @@ export class ConfluenceClient {
     });
   }
 
-  /** Fetches a page's metadata and its body as ADF. */
+  /**
+   * Fetches a page's metadata and its body as ADF.
+   * @param {string} pageId
+   */
   async getPage(pageId) {
     return this.request(`/pages/${pageId}?body-format=atlas_doc_format`);
   }
@@ -123,6 +130,10 @@ export class ConfluenceClient {
    * Overwrites a page's title and body with the given ADF document. The
    * caller must supply the page's current version number; Confluence
    * requires the new version number to be exactly one higher.
+   *
+   * @param {string} pageId
+   * @param {{ title: string, adf: ADFDocument, currentVersionNumber: number,
+   *   versionMessage: string }} update
    */
   async updatePage(
     pageId,
@@ -147,7 +158,9 @@ export class ConfluenceClient {
   }
 
   /** Moves a page to the space's trash, where it can be restored. It's not
-   * purged. Its child pages aren't deleted. */
+   * purged. Its child pages aren't deleted.
+   * @param {string} pageId
+   */
   async deletePage(pageId) {
     await this.request(`/pages/${pageId}`, { method: "DELETE" });
   }

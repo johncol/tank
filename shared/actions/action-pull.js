@@ -1,6 +1,8 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
  * @typedef {import("./adapter.js").RemoteDescription} RemoteDescription
+ * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -36,7 +38,12 @@ import {
   isLocalContentChanged,
 } from "./sync-state.js";
 
-/** @returns {Promise<string | null>} Why the artifact can't move there. */
+/**
+ * @param {Adapter} adapter
+ * @param {ManifestDocument} document
+ * @param {{ targetPath: string, force: boolean }} move
+ * @returns {Promise<string | null>} Why the artifact can't move there.
+ */
 async function findMoveProblem(adapter, document, { targetPath, force }) {
   const move = `${adapter.label} should move to ${targetPath}, but`;
 
@@ -121,8 +128,8 @@ async function applyRemote(
  * @param {{ force?: boolean, followUpAdapter?: Adapter }} [options]
  *   `followUpAdapter` is the adapter of `adapter.followUpKind`, passed on
  *   to `afterPull`.
- * @returns {Promise<Object[]>} The pull result, followed by any follow-up
- *   results.
+ * @returns {Promise<ActionResult[]>} The pull result, followed by any
+ *   follow-up results.
  */
 export async function pullOne(
   adapter,
@@ -132,6 +139,7 @@ export async function pullOne(
   { force = false, followUpAdapter } = {}
 ) {
   const action = "pull";
+  /** @param {string} message */
   const fail = (message) => {
     return buildFailedResults(adapter, action, entry.id, entry.path, message);
   };

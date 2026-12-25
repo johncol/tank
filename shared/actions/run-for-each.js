@@ -1,5 +1,9 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ *
+ * @typedef {{ force?: boolean, followUpAdapter?: Adapter }} ForEachOptions
  */
 
 import { listManifestEntries } from "../manifest.js";
@@ -11,12 +15,14 @@ import { listManifestEntries } from "../manifest.js";
  * @param {Adapter} adapter
  * @param {any} client
  * @param {any} document
- * @param {Function} actionOne
- * @param {Object} [options] Passed to `actionOne`.
- * @param {(results: Object[]) => Promise<void>} [afterEach] Called after
+ * @param {(adapter: Adapter, client: any, document: any,
+ *   entry: ManifestEntry, options: ForEachOptions) =>
+ *   Promise<ActionResult[]>} actionOne
+ * @param {ForEachOptions} [options] Passed to `actionOne`.
+ * @param {(results: ActionResult[]) => Promise<void>} [afterEach] Called after
  *   each entry with every result so far, e.g. to save the manifest, so an
  *   interrupted run keeps what it already synced.
- * @returns {Promise<Object[]>} Every action's results, in order.
+ * @returns {Promise<ActionResult[]>} Every action's results, in order.
  */
 export async function runForEach(
   adapter,
@@ -29,6 +35,7 @@ export async function runForEach(
   const entries = listManifestEntries(document).filter((entry) => {
     return entry.kind === adapter.kind;
   });
+  /** @type {ActionResult[]} */
   const results = [];
 
   for (const entry of entries) {

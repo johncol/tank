@@ -1,5 +1,6 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -59,10 +60,11 @@ function findRemoteProblem(adapter, entry, liveRemote) {
  * @param {any} document
  * @param {{ adapter: Adapter, entry: ManifestEntry }[]} parents
  * @param {string} childId
- * @returns {Promise<{ parentResults: Object[], failure: string | null }>}
+ * @returns {Promise<{ parentResults: ActionResult[], failure: string | null }>}
  *   The results of the parents already changed, and why the next one failed.
  */
 async function removeFromParents(adapter, client, document, parents, childId) {
+  /** @type {ActionResult[]} */
   const parentResults = [];
 
   for (const parent of parents) {
@@ -88,7 +90,13 @@ async function removeFromParents(adapter, client, document, parents, childId) {
   return { parentResults, failure: null };
 }
 
-/** @returns {Promise<string | null>} Why the remote delete failed. */
+/**
+ * @param {Adapter} adapter
+ * @param {any} client
+ * @param {string} id
+ * @param {ActionResult[]} parentResults
+ * @returns {Promise<string | null>} Why the remote delete failed.
+ */
 async function deleteRemoteArtifact(adapter, client, id, parentResults) {
   try {
     await /** @type {NonNullable<Adapter["deleteRemote"]>} */ (
@@ -118,8 +126,8 @@ async function deleteRemoteArtifact(adapter, client, id, parentResults) {
  * @param {{ force?: boolean, parentAdapter?: Adapter }} [options]
  *   `parentAdapter` is the adapter of `adapter.parent`'s kind. Without it,
  *   no parent is changed.
- * @returns {Promise<Object[]>} The delete result, followed by one result
- *   per parent it was removed from.
+ * @returns {Promise<ActionResult[]>} The delete result, followed by one
+ *   result per parent it was removed from.
  */
 export async function deleteOne(
   adapter,
@@ -129,6 +137,7 @@ export async function deleteOne(
   { force = false, parentAdapter } = {}
 ) {
   const action = "delete";
+  /** @param {string} message */
   const fail = (message) => {
     return buildFailedResults(adapter, action, entry.id, entry.path, message);
   };

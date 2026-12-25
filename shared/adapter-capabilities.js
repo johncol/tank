@@ -2,11 +2,16 @@
  * Checks that a tool's adapters declare every capability their other
  * capabilities depend on (see the `Adapter` typedef in shared/actions/adapter.js),
  * so a missing one fails when the tool runs, not halfway through an action.
+ *
+ * @typedef {import("./actions/adapter.js").AdapterDefinition} AdapterDefinition
+ * @typedef {import("./cli-arguments.js").KindDefinition} KindDefinition
  */
 
 /**
  * What an adapter must declare once it declares something else. Add a row to
  * check a new dependency.
+ * @type {{ reason: string, appliesTo: (adapter: AdapterDefinition) => unknown,
+ *   requires: (keyof AdapterDefinition)[] }[]}
  */
 const CAPABILITY_REQUIREMENTS = [
   {
@@ -54,8 +59,8 @@ const CAPABILITY_REQUIREMENTS = [
 ];
 
 /**
- * @param {Object<string, import("./cli-arguments.js").KindDefinition>} kinds
- *   The tool's kinds, keyed by manifest `kind`.
+ * @param {Object<string, KindDefinition>} kinds The tool's kinds, keyed by
+ *   manifest `kind`.
  * @returns {string[]} One message per missing or inconsistent capability.
  */
 export function findCapabilityProblems(kinds) {
@@ -68,6 +73,11 @@ export function findCapabilityProblems(kinds) {
   return [...adapterProblems, ...findShortFlagProblems(kinds)];
 }
 
+/**
+ * @param {string} kind
+ * @param {AdapterDefinition} adapter
+ * @param {Object<string, KindDefinition>} kinds
+ */
 function findAdapterProblems(kind, adapter, kinds) {
   const problems = [];
 
@@ -94,6 +104,10 @@ function findAdapterProblems(kind, adapter, kinds) {
   return problems;
 }
 
+/**
+ * @param {string} kind
+ * @param {AdapterDefinition} adapter
+ */
 function findMissingCapabilities(kind, adapter) {
   return CAPABILITY_REQUIREMENTS.filter(({ appliesTo }) => {
     return appliesTo(adapter);
@@ -108,6 +122,7 @@ function findMissingCapabilities(kind, adapter) {
   });
 }
 
+/** @param {Object<string, KindDefinition>} kinds */
 function findShortFlagProblems(kinds) {
   const problems = [];
   const shortFlags = Object.values(kinds)
@@ -132,7 +147,7 @@ function findShortFlagProblems(kinds) {
 }
 
 /**
- * @param {Object<string, import("./cli-arguments.js").KindDefinition>} kinds
+ * @param {Object<string, KindDefinition>} kinds
  * @throws {Error} When `findCapabilityProblems` finds any problem.
  */
 export function assertValidCapabilities(kinds) {

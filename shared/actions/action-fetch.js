@@ -1,5 +1,7 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  */
 
 import {
@@ -19,7 +21,12 @@ import {
 } from "./results.js";
 import { buildEntryFields, getRemoteOrNull } from "./sync-state.js";
 
-/** @returns {Promise<string | null>} Why the path can't be fetched into. */
+/**
+ * @param {Adapter} adapter
+ * @param {ManifestDocument} document
+ * @param {{ artifactPath: string, force: boolean }} target
+ * @returns {Promise<string | null>} Why the path can't be fetched into.
+ */
 async function findFetchPathProblem(
   adapter,
   document,
@@ -47,8 +54,8 @@ async function findFetchPathProblem(
  * @param {{ force?: boolean, fileName?: string,
  *   followUpAdapter?: Adapter }} [options] `followUpAdapter` is the adapter
  *   of `adapter.followUpKind`, passed on to `afterFetch`.
- * @returns {Promise<Object[]>} The fetch result, followed by any follow-up
- *   results.
+ * @returns {Promise<ActionResult[]>} The fetch result, followed by any
+ *   follow-up results.
  */
 export async function fetchOne(
   adapter,
@@ -58,6 +65,10 @@ export async function fetchOne(
   { force = false, fileName, followUpAdapter } = {}
 ) {
   const action = "fetch";
+  /**
+   * @param {string} message
+   * @param {string} [artifactPath]
+   */
   const fail = (message, artifactPath) => {
     return buildFailedResults(adapter, action, id, artifactPath, message);
   };

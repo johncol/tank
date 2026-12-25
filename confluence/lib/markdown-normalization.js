@@ -34,9 +34,13 @@
  * Each call gets its own random nonce in its placeholders, so nesting
  * multiple `protect` calls (as `normalizeMarkdown` does) can never have one
  * call's `restore` match a placeholder left by another.
+ *
+ * @param {string} text
+ * @param {RegExp} pattern
  */
 function protect(text, pattern) {
   const nonce = Math.random().toString(36).slice(2);
+  /** @type {string[]} */
   const saved = [];
 
   const placeheld = text.replace(pattern, (match) => {
@@ -45,6 +49,7 @@ function protect(text, pattern) {
     return token;
   });
 
+  /** @param {string} withText */
   const restore = (withText) => {
     return withText.replace(
       new RegExp(`\\u0000${nonce}-(\\d+)\\u0000`, "g"),
@@ -89,6 +94,8 @@ const FENCE_DELIMITER_PATTERN = /^```/;
  * Both forms are matched and rewritten in one pass: matching them separately
  * would have the bare-URL rule re-match (and double-wrap) the URL text an
  * earlier autolink rule had just wrapped in `[url](url)`.
+ *
+ * @param {string} markdown
  */
 function linkifyBareUrls(markdown) {
   return markdown.replace(
@@ -107,6 +114,8 @@ function linkifyBareUrls(markdown) {
  * alignment, so the parser drops any ":" alignment markers on the way
  * through -- normalizing them here up front avoids a round-trip mismatch
  * over formatting that was going to be discarded anyway.
+ *
+ * @param {string} markdown
  */
 function normalizeTableSeparators(markdown) {
   return markdown
@@ -131,19 +140,24 @@ function normalizeTableSeparators(markdown) {
  * Collapses the run of spaces between a heading's "#"s and its text to one
  * space, which is all the ADF round trip renders ("####  Title" comes back
  * as "#### Title").
+ *
+ * @param {string} markdown
  */
 function normalizeHeadingSpacing(markdown) {
   return markdown.replace(HEADING_EXTRA_SPACES_PATTERN, "$1 ");
 }
 
+/** @param {string} line */
 function indentWidth(line) {
-  return line.match(/^\s*/)[0].length;
+  return /** @type {RegExpMatchArray} */ (line.match(/^\s*/))[0].length;
 }
 
+/** @param {string} line */
 function isUnindentedNonListLine(line) {
   return indentWidth(line) === 0 && !LIST_ITEM_PATTERN.test(line);
 }
 
+/** @param {string} line */
 function endsWithHardBreak(line) {
   return HARD_BREAK_SUFFIX_PATTERN.test(line);
 }
@@ -159,6 +173,8 @@ function endsWithHardBreak(line) {
  * leaving list-item continuation text and blockquotes untouched -- the same
  * literal-newline quirk can affect those, but they're left for a separate,
  * narrower rule rather than stretched to fit this one.
+ *
+ * @param {string} line
  */
 function isJoinableParagraphLine(line) {
   return (
@@ -192,8 +208,10 @@ function isJoinableParagraphLine(line) {
  * ordinary joinable line (it's unindented plain text), so joining across
  * one would merge a multi-line code block's placeholder into surrounding
  * prose, corrupting it once restore() puts the real fenced block back.
- * Tracking fence state directly on the real ``` delimiters here, instead,
+ * Tracking fence state directly on the real fence delimiters here, instead,
  * means the whole fenced block (delimiters and body) is always left alone.
+ *
+ * @param {string} markdown
  */
 function joinWrappedParagraphLines(markdown) {
   const lines = markdown.split("\n");
@@ -239,6 +257,10 @@ function joinWrappedParagraphLines(markdown) {
  * indentation) so a list item's wrapped continuation text -- itself indented
  * deeper than its own marker -- doesn't get mistaken for a different nesting
  * level when the next sibling item follows it.
+ *
+ * @param {number[]} openListIndents
+ * @param {string} line
+ * @returns {number[]}
  */
 function updateOpenListIndents(openListIndents, line) {
   if (LIST_ITEM_PATTERN.test(line)) {
@@ -259,7 +281,12 @@ function updateOpenListIndents(openListIndents, line) {
   return endsList ? [] : openListIndents;
 }
 
-/** Whether the ADF round trip adds a blank line between two adjacent lines. */
+/**
+ * Whether the ADF round trip adds a blank line between two adjacent lines.
+ * @param {string} line
+ * @param {string} next
+ * @param {number[]} openListIndents
+ */
 function needsBlankLineBetween(line, next, openListIndents) {
   // Already blank on either side of this boundary: nothing to add.
   if (line.trim() === "" || next.trim() === "") {
@@ -289,11 +316,14 @@ function needsBlankLineBetween(line, next, openListIndents) {
  *
  * Lines inside list items that stay siblings at their own depth (the common
  * case) are left tight, matching what the round trip leaves alone.
+ *
+ * @param {string} markdown
  */
 function insertMissingBlankLines(markdown) {
   const lines = markdown.split("\n");
   const result = [];
 
+  /** @type {number[]} */
   let openListIndents = [];
 
   for (let i = 0; i < lines.length; i++) {
@@ -328,9 +358,12 @@ function insertMissingBlankLines(markdown) {
  * Fenced code blocks, inline code spans, and existing links/autolinks are
  * protected throughout, so nothing inside them is rewritten. The one
  * exception is joinWrappedParagraphLines, which runs first and does its own
- * fenced-code tracking directly on the real ``` delimiters (see its doc
+ * fenced-code tracking directly on the real fence delimiters (see its doc
  * comment): it has to run before fenced blocks become single-line
  * placeholders, not after.
+ *
+ * @param {string} markdown
+ * @returns {string}
  */
 export function normalizeMarkdown(markdown) {
   const joined = joinWrappedParagraphLines(markdown);

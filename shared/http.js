@@ -79,6 +79,10 @@ export async function requestJson(
 
 /**
  * Sends the request, waiting and sending it again while it's rate limited.
+ * @param {string} url
+ * @param {{ requestDescription: string, headers: Record<string, string>,
+ *   rateLimitResetHeader: string, method: string, body: unknown,
+ *   rateLimitWaitMultiplier: number, timeoutMilliseconds: number }} options
  * @returns {Promise<{ response: Response, responseText: string }>} The last
  *   response, which is still a 429 once the retries run out.
  * @throws {Error} On a network failure or a timeout.

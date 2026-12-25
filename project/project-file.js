@@ -1,3 +1,5 @@
+/** @typedef {import("../shared/actions/results.js").ActionResult} ActionResult */
+
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -17,7 +19,7 @@ import { getErrorMessage } from "../shared/error.js";
  * @param {(currentContent: string | undefined) => string}
  *   options.buildContent Returns the file's new content from its current
  *   one (undefined when the file doesn't exist yet).
- * @returns {Promise<Object>} The file's result.
+ * @returns {Promise<ActionResult>} The file's result.
  */
 export async function writeProjectFile({
   rootDir,

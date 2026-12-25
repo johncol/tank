@@ -1,3 +1,5 @@
+/** @typedef {import("../../../shared/actions/results.js").ActionResult} ActionResult */
+
 import {
   findEntryById,
   listManifestEntries,
@@ -20,7 +22,7 @@ import { fetchOne } from "../../../shared/actions/action-fetch.js";
  * @param {import("../../../shared/actions/adapter.js").Adapter<
  *   import("../datadog-client.js").DatadogClient>} testAdapter The synthetic
  *   test adapter, with the suite's rootDir.
- * @returns {Promise<Object[]>} One fetch result per untracked test.
+ * @returns {Promise<ActionResult[]>} One fetch result per untracked test.
  */
 export async function fetchUntrackedMemberTests(
   client,
@@ -28,6 +30,7 @@ export async function fetchUntrackedMemberTests(
   suite,
   testAdapter
 ) {
+  /** @type {ActionResult[]} */
   const results = [];
 
   for (const { public_id: testId } of suite.tests ?? []) {

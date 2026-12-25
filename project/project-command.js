@@ -1,3 +1,5 @@
+/** @typedef {import("../shared/actions/results.js").ActionResult} ActionResult */
+
 import { UsageError } from "../shared/cli-arguments.js";
 import {
   buildSummary,
@@ -24,7 +26,7 @@ import { getErrorMessage } from "../shared/error.js";
  * @param {(argv: string[]) => Options} [command.parseArguments] Parses the
  *   command's flags before it runs, throwing a UsageError on invalid ones.
  *   Without it, the command takes no arguments.
- * @param {(rootDir: string, results: Object[], options: Options) => Promise<unknown>}
+ * @param {(rootDir: string, results: ActionResult[], options: Options) => Promise<unknown>}
  *   command.run Runs the command, pushing each result into `results` as it
  *   goes.
  * @returns {Promise<import("../shared/summary.js").Summary>}
@@ -39,6 +41,7 @@ export async function runProjectCommand({
     return reportHelp(usage);
   }
 
+  /** @type {ActionResult[]} */
   const results = [];
   let summary;
 

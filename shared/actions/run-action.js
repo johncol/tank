@@ -3,6 +3,7 @@
  * or every tracked one, and saves the manifest.
  *
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  * @typedef {import("../cli-arguments.js").KindDefinition} KindDefinition
  * @typedef {import("../cli-arguments.js").CliOptions} CliOptions
@@ -24,7 +25,7 @@ import { selectEntry, selectEntryByName } from "./select-entry.js";
  * action's results, since their remote writes already happened. */
 export class ManifestSaveError extends Error {
   /**
-   * @param {Object[]} results
+   * @param {ActionResult[]} results
    * @param {{ cause: unknown }} options
    */
   constructor(results, { cause }) {
@@ -43,7 +44,7 @@ export class ManifestSaveError extends Error {
  *   openUrl: (url: string) => Promise<void>,
  *   loadManifest: () => Promise<{ document: any, entries: ManifestEntry[] }>,
  *   saveManifest: (document: any) => Promise<void> }} tool
- * @returns {Promise<Object[]>}
+ * @returns {Promise<ActionResult[]>}
  */
 export async function runAction(options, tool) {
   const { action, id, name, fileName, parentName, force } = options;
@@ -59,7 +60,7 @@ export async function runAction(options, tool) {
   const parentAdapter = findAdapter(adapter.parent?.kind);
   const followUpAdapter = findAdapter(adapter.followUpKind);
   let results;
-  /** @param {Object[]} resultsSoFar */
+  /** @param {ActionResult[]} resultsSoFar */
   const saveManifest = async (resultsSoFar) => {
     try {
       await tool.saveManifest(document);
@@ -154,8 +155,8 @@ export async function runAction(options, tool) {
  * @param {{ adapter: Adapter, parentAdapter?: Adapter,
  *   followUpAdapter?: Adapter, tool: { createClient: () => any },
  *   document: any, entries: ManifestEntry[],
- *   saveManifest: (results: Object[]) => Promise<void> }} context
- * @returns {Promise<Object[]>}
+ *   saveManifest: (results: ActionResult[]) => Promise<void> }} context
+ * @returns {Promise<ActionResult[]>}
  */
 async function runOnTrackedEntries(
   options,

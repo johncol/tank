@@ -6,6 +6,7 @@
  * from the actions.
  *
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ * @typedef {import("./results.js").ActionResult} ActionResult
  *
  * @typedef {"fetch" | "pull" | "push" | "create" | "delete" | "open"} Action
  *
@@ -116,11 +117,13 @@
  *   fetch into. runCli passes that kind's adapter to them as
  *   `followUpAdapter`. Required when either is declared.
  * @property {(client: Client, document: any, remote: any, options: {
- *   force: boolean, followUpAdapter: Adapter<Client> }) => Promise<Object[]>}
- *   [afterFetch] Fetches follow-up artifacts and returns their results.
+ *   force: boolean, followUpAdapter: Adapter<Client> }) =>
+ *   Promise<ActionResult[]>} [afterFetch] Fetches follow-up artifacts and
+ *   returns their results.
  * @property {(client: Client, document: any, remote: any, options: {
- *   force: boolean, followUpAdapter: Adapter<Client> }) => Promise<Object[]>}
- *   [afterPull] Fetches follow-up artifacts and returns their results.
+ *   force: boolean, followUpAdapter: Adapter<Client> }) =>
+ *   Promise<ActionResult[]>} [afterPull] Fetches follow-up artifacts and
+ *   returns their results.
  * @property {(context: { client: Client, document: any, entry: ManifestEntry,
  *   remote: any }) => string | undefined | Promise<string | undefined>}
  *   [deleteFollowUpMessage] A follow-up step to report after a delete.

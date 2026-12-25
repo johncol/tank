@@ -32,7 +32,11 @@ export const READ_ONLY_SUITE_FIELDS = [
  * name, e.g. "S: Latency test suite in homepage" ->
  * "synced/synthetics/s-latency-test-suite-in-homepage/_suite.json". The
  * folder also gets the suite's ID when the name has no slug or its path is
- * taken (see buildTitledPath). */
+ * taken (see buildTitledPath).
+ * @param {string} suiteName
+ * @param {string} suiteId
+ * @param {(artifactPath: string) => boolean} isPathTaken
+ */
 export function buildSuitePath(suiteName, suiteId, isPathTaken) {
   return buildTitledPath({
     title: suiteName,

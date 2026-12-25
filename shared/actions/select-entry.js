@@ -3,6 +3,10 @@
  *
  * @typedef {import("./adapter.js").AdapterDefinition} AdapterDefinition
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ *
+ * @typedef {{ entry: ManifestEntry, message?: string } |
+ *   { entry: undefined, message: string }} EntrySelection The entry, or the
+ *   reason no single entry matched.
  */
 
 import { findEntryById, findEntriesByFileName } from "../manifest.js";
@@ -15,8 +19,7 @@ import { findEntryById, findEntriesByFileName } from "../manifest.js";
  * @param {AdapterDefinition} adapter
  * @param {ManifestEntry[]} kindEntries
  * @param {string} name
- * @returns {{ entry: ManifestEntry | undefined, message?: string }} The
- *   entry, or the reason no single entry matched.
+ * @returns {EntrySelection}
  */
 export function selectEntryByName(adapter, kindEntries, name) {
   const matchingEntries = adapter.findEntriesByName
@@ -51,7 +54,7 @@ export function selectEntryByName(adapter, kindEntries, name) {
  * @param {AdapterDefinition} adapter
  * @param {ManifestEntry[]} entries
  * @param {{ id?: string, name?: string }} selector
- * @returns {{ entry: ManifestEntry | undefined, message?: string }}
+ * @returns {EntrySelection}
  */
 export function selectEntry(adapter, entries, { id, name }) {
   const kindEntries = entries.filter((entry) => {

@@ -1,10 +1,15 @@
+/** @typedef {import("./actions/results.js").ActionResult} ActionResult */
+
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { getErrorMessage } from "./error.js";
 import { runGit } from "./git.js";
 import { MANIFEST_FILE_NAME } from "./manifest.js";
 
-/** How each committed action reads in a commit message. */
+/**
+ * How each committed action reads in a commit message.
+ * @type {Record<string, string>}
+ */
 const PAST_TENSES = {
   fetch: "fetched",
   pull: "pulled",
@@ -21,16 +26,18 @@ const PAST_TENSES = {
  *
  * @param {string} rootDir The tool's folder, named after the tool. Result
  *   paths are relative to it.
- * @param {Object[]} results The run's results.
+ * @param {ActionResult[]} results The run's results.
  * @param {string} [message] The commit message. Defaults to one describing
  *   the changes.
- * @returns {Object | undefined} The commit's result, or undefined when no
+ * @returns {ActionResult | undefined} The commit's result, or undefined when no
  *   file changed.
  */
 export function commitSyncedChanges(rootDir, results, message) {
-  const syncedResults = results.filter((result) => {
-    return result.status === "success" && result.path;
-  });
+  const syncedResults = /** @type {(ActionResult & { path: string })[]} */ (
+    results.filter((result) => {
+      return result.status === "success" && result.path;
+    })
+  );
 
   if (syncedResults.length === 0) {
     return undefined;
@@ -140,7 +147,7 @@ function listStagedPaths(rootDir, filePaths) {
  * body lists each one.
  *
  * @param {string} toolName
- * @param {Object[]} syncedResults
+ * @param {ActionResult[]} syncedResults
  * @returns {string}
  */
 export function buildCommitMessage(toolName, syncedResults) {

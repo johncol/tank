@@ -1,6 +1,14 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
+ *
+ * @typedef {Adapter & Required<Pick<Adapter, "buildCreatePath" |
+ *   "createRemote">>} CreatingAdapter
+ *
+ * @typedef {{ id?: string, fileName?: string, parent?: { adapter: Adapter,
+ *   entry: ManifestEntry } }} CreateTarget
  */
 
 import {
@@ -29,8 +37,7 @@ import { buildEntryFields, getRemoteOrNull } from "./sync-state.js";
  * Whether the adapter declares everything --create needs.
  *
  * @param {Adapter} adapter
- * @returns {adapter is Adapter &
- *   Required<Pick<Adapter, "buildCreatePath" | "createRemote">>}
+ * @returns {adapter is CreatingAdapter}
  */
 function supportsCreate(adapter) {
   const canAssignId =
@@ -44,7 +51,11 @@ function supportsCreate(adapter) {
   );
 }
 
-/** @returns {string | null} Why this target can't be created. */
+/**
+ * @param {Adapter} adapter
+ * @param {CreateTarget} target
+ * @returns {string | null} Why this target can't be created.
+ */
 function findTargetProblem(adapter, { id, fileName, parent }) {
   if (adapter.assignsIdOnCreate) {
     if (id !== undefined || fileName === undefined) {
@@ -64,6 +75,9 @@ function findTargetProblem(adapter, { id, fileName, parent }) {
 /**
  * Reads the local file a new artifact is created from.
  *
+ * @param {Adapter} adapter
+ * @param {ManifestDocument} document
+ * @param {string} artifactPath
  * @returns {Promise<{ content: string, failure: null } |
  *   { content: null, failure: string }>}
  */
@@ -94,6 +108,10 @@ async function readNewContent(adapter, document, artifactPath) {
 }
 
 /**
+ * @param {Adapter} adapter
+ * @param {any} client
+ * @param {string | undefined} id
+ * @param {string} content
  * @returns {Promise<string | null>} The ID of the remote that already is
  *   what would be created, or null.
  */
@@ -104,7 +122,11 @@ async function findExistingRemoteId(adapter, client, id, content) {
     )(client, content);
   }
 
-  const remote = await getRemoteOrNull(adapter, client, id);
+  const remote = await getRemoteOrNull(
+    adapter,
+    client,
+    /** @type {string} */ (id)
+  );
 
   return remote === null ? null : /** @type {string} */ (id);
 }
@@ -112,6 +134,10 @@ async function findExistingRemoteId(adapter, client, id, content) {
 /**
  * Creates the remote, unless it already exists.
  *
+ * @param {CreatingAdapter} adapter
+ * @param {any} client
+ * @param {string | undefined} id
+ * @param {string} content
  * @returns {Promise<{ createdRemote?: any, failure: string | null }>}
  */
 async function createRemoteUnlessExists(adapter, client, id, content) {
@@ -164,9 +190,8 @@ async function createRemoteUnlessExists(adapter, client, id, content) {
  * @param {Adapter} adapter
  * @param {any} client
  * @param {any} document
- * @param {{ id?: string, fileName?: string, parent?: { adapter: Adapter,
- *   entry: ManifestEntry } }} target
- * @returns {Promise<Object[]>} The create result, followed by the parent's
+ * @param {CreateTarget} target
+ * @returns {Promise<ActionResult[]>} The create result, followed by the parent's
  *   result when there's a parent.
  */
 export async function createOne(
@@ -177,7 +202,9 @@ export async function createOne(
 ) {
   const action = "create";
   let createdId = id;
+  /** @type {string | undefined} */
   let artifactPath;
+  /** @param {string} message */
   const fail = (message) => {
     return buildFailedResults(
       adapter,

@@ -3,6 +3,7 @@ import { isPathTracked } from "./manifest.js";
 /**
  * Converts a title into a filesystem-friendly slug, e.g.
  * "Decisions Log" -> "decisions-log".
+ * @param {string} title
  */
 export function slugify(title) {
   return title
@@ -59,6 +60,7 @@ export function createTitledFetchPath(
     return remote.title;
   }
 ) {
+  /** @param {string} name */
   const buildPath = (name) => {
     return `${folder}/${name}${extension}`;
   };
@@ -86,6 +88,8 @@ const KEBAB_CASE_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
  * accepting kebab-case names with or without a trailing extension (e.g.
  * ".md" or ".json", as given by `extension`). Returns the base name without
  * the extension if valid, or null if the name isn't kebab-case.
+ * @param {string} name
+ * @param {string} extension
  */
 export function parseKebabCaseName(name, extension) {
   const withoutExtension = name.endsWith(extension)

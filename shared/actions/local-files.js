@@ -1,3 +1,5 @@
+/** @typedef {import("./adapter.js").Adapter} Adapter */
+
 import {
   readFile,
   writeFile,
@@ -8,10 +10,15 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 
+/**
+ * @param {Adapter} adapter
+ * @param {string} artifactPath
+ */
 export function resolveFilePath(adapter, artifactPath) {
   return path.join(adapter.rootDir, artifactPath);
 }
 
+/** @param {string} filePath */
 export async function readLocalFile(filePath) {
   try {
     return await readFile(filePath, "utf8");
@@ -20,6 +27,7 @@ export async function readLocalFile(filePath) {
   }
 }
 
+/** @param {string} filePath */
 export async function fileExists(filePath) {
   try {
     await access(filePath);
@@ -29,11 +37,16 @@ export async function fileExists(filePath) {
   }
 }
 
+/**
+ * @param {string} filePath
+ * @param {string} content
+ */
 export async function writeLocalFile(filePath, content) {
   await mkdir(path.dirname(filePath), { recursive: true });
   await writeFile(filePath, content, "utf8");
 }
 
+/** @param {string} folderPath */
 export async function removeFolderIfEmpty(folderPath) {
   const remainingFiles = await readdir(folderPath).catch(() => {
     return null;

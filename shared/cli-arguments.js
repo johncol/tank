@@ -24,6 +24,16 @@ import { getErrorMessage } from "./error.js";
  * @property {string} [parentName] The parent flag's value, with --create.
  * @property {boolean} force
  * @property {string} [commitMessage] The auto-commit's message.
+ *
+ * @typedef {Omit<CliOptions, "parentName"> & { kindFlag: string | undefined,
+ *   passedParentFlags: string[] }} CheckedArguments
+ *
+ * @typedef {Record<string, string | boolean | undefined>} FlagValues What was
+ *   passed for each flag, keyed by the flag without the leading dashes.
+ *
+ * @typedef {Record<string, { type: "string" | "boolean",
+ *   default?: boolean }>} ArgumentOptions Every accepted flag, for
+ *   `parseArgs`.
  */
 
 /** @type {Action[]} */
@@ -64,12 +74,13 @@ export function parseCliArguments(argv, kinds) {
   const parentFlags = listParentFlags(kindDefinitions);
   const options = buildArgumentOptions(kindDefinitions, parentFlags);
 
+  /** @type {FlagValues} */
   let values;
 
   try {
     ({ values } = parseArgs({
       args: expandShortKindFlag(argv, kindDefinitions),
-      options: /** @type {any} */ (options),
+      options,
       strict: true,
       allowPositionals: false,
     }));
@@ -130,7 +141,9 @@ export function parseCliArguments(argv, kinds) {
 }
 
 /** Checks the flags against the action and the kind. Their order decides
- * which error a command line with several mistakes gets. */
+ * which error a command line with several mistakes gets.
+ * @param {CheckedArguments} checkedArguments
+ */
 function assertArgumentsAccepted({
   action,
   adapter,
@@ -165,6 +178,7 @@ function assertArgumentsAccepted({
   }
 }
 
+/** @param {Pick<CheckedArguments, "action" | "adapter" | "kindFlag">} checkedArguments */
 function assertActionSupported({ action, adapter, kindFlag }) {
   if (!adapter.actions.includes(action)) {
     throw new UsageError(
@@ -173,12 +187,14 @@ function assertActionSupported({ action, adapter, kindFlag }) {
   }
 }
 
+/** @param {Pick<CheckedArguments, "action" | "force">} checkedArguments */
 function assertForceAccepted({ action, force }) {
   if (force && (action === "create" || action === "open")) {
     throw new UsageError(`--force isn't accepted with --${action}.`);
   }
 }
 
+/** @param {Pick<CheckedArguments, "action" | "commitMessage">} checkedArguments */
 function assertCommitMessageAccepted({ action, commitMessage }) {
   if (commitMessage !== undefined && action === "open") {
     throw new UsageError(
@@ -187,8 +203,13 @@ function assertCommitMessageAccepted({ action, commitMessage }) {
   }
 }
 
-/** Builds `parseArgs` options for every flag the tool's kinds accept. */
+/**
+ * Builds `parseArgs` options for every flag the tool's kinds accept.
+ * @param {KindDefinition[]} kindDefinitions
+ * @param {string[]} parentFlags
+ */
 function buildArgumentOptions(kindDefinitions, parentFlags) {
+  /** @type {ArgumentOptions} */
   const options = {
     id: { type: "string" },
     name: { type: "string" },
@@ -214,6 +235,8 @@ function buildArgumentOptions(kindDefinitions, parentFlags) {
 
 /**
  * Returns the only action flag passed.
+ * @param {FlagValues} values
+ * @param {AdapterDefinition} adapter
  * @returns {Action}
  */
 function selectAction(values, adapter) {
@@ -230,6 +253,10 @@ function selectAction(values, adapter) {
   return selectedActions[0];
 }
 
+/**
+ * @param {FlagValues} values
+ * @param {string[]} flagNames
+ */
 function assertNoBlankValues(values, flagNames) {
   for (const flagName of flagNames) {
     const value = values[flagName];
@@ -240,7 +267,10 @@ function assertNoBlankValues(values, flagNames) {
   }
 }
 
-/** Checks `--file-name` outside a create whose ID the remote assigns. */
+/**
+ * Checks `--file-name` outside a create whose ID the remote assigns.
+ * @param {Pick<CheckedArguments, "action" | "adapter" | "kindFlag">} checkedArguments
+ */
 function assertFileNameAccepted({ action, adapter, kindFlag }) {
   if (action !== "fetch" && action !== "create") {
     throw new UsageError(
@@ -261,6 +291,10 @@ function assertFileNameAccepted({ action, adapter, kindFlag }) {
   }
 }
 
+/**
+ * @param {string[]} passedParentFlags
+ * @param {Pick<CheckedArguments, "action" | "adapter">} checkedArguments
+ */
 function assertParentFlagsAccepted(passedParentFlags, { action, adapter }) {
   for (const parentFlag of passedParentFlags) {
     if (action !== "create" || adapter.parent?.flag !== parentFlag) {
@@ -271,7 +305,11 @@ function assertParentFlagsAccepted(passedParentFlags, { action, adapter }) {
   }
 }
 
-/** Checks a create whose ID the remote assigns. */
+/**
+ * Checks a create whose ID the remote assigns.
+ * @param {Pick<CheckedArguments, "adapter" | "kindFlag" | "id" | "name" |
+ *   "fileName">} checkedArguments
+ */
 function assertAssignedIdArguments({ adapter, kindFlag, id, name, fileName }) {
   if (id !== undefined || name !== undefined) {
     throw new UsageError(
@@ -284,7 +322,10 @@ function assertAssignedIdArguments({ adapter, kindFlag, id, name, fileName }) {
   }
 }
 
-/** Checks that `--id` or `--name` suits the action. */
+/**
+ * Checks that `--id` or `--name` suits the action.
+ * @param {Pick<CheckedArguments, "action" | "adapter" | "id" | "name">} checkedArguments
+ */
 function assertSelectorAccepted({ action, adapter, id, name }) {
   if (ACTIONS_NEEDING_ID.includes(action)) {
     if (name !== undefined) {
@@ -310,7 +351,10 @@ function assertSelectorAccepted({ action, adapter, id, name }) {
 }
 
 /** Rewrites a kind's short flag, only when it's the first argument, to its
- * long flag. */
+ * long flag.
+ * @param {string[]} argv
+ * @param {KindDefinition[]} kindDefinitions
+ */
 function expandShortKindFlag(argv, kindDefinitions) {
   const [firstArgument, ...otherArguments] = argv;
   const kindDefinition = kindDefinitions.find(({ shortFlag }) => {
@@ -324,7 +368,10 @@ function expandShortKindFlag(argv, kindDefinitions) {
   return [`--${kindDefinition.flag}`, ...otherArguments];
 }
 
-/** The parent flags (e.g. "suite") the tool's kinds declare for --create. */
+/**
+ * The parent flags (e.g. "suite") the tool's kinds declare for --create.
+ * @param {KindDefinition[]} kindDefinitions
+ */
 export function listParentFlags(kindDefinitions) {
   const flags = kindDefinitions
     .map(({ adapter }) => {
@@ -338,7 +385,10 @@ export function listParentFlags(kindDefinitions) {
 }
 
 /** Returns the adapter of the selected kind flag, or the tool's only kind
- * when its kind flag is left out. */
+ * when its kind flag is left out.
+ * @param {FlagValues} values
+ * @param {KindDefinition[]} kindDefinitions
+ */
 function selectAdapter(values, kindDefinitions) {
   const selectedKinds = kindDefinitions.filter((definition) => {
     return values[definition.flag];

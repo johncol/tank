@@ -1,5 +1,6 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -54,7 +55,7 @@ async function findPushCheckProblem(adapter, context, { force }) {
  * @param {any} document
  * @param {ManifestEntry} entry
  * @param {{ force?: boolean }} [options]
- * @returns {Promise<Object[]>} The push result.
+ * @returns {Promise<ActionResult[]>} The push result.
  */
 export async function pushOne(
   adapter,
@@ -64,6 +65,7 @@ export async function pushOne(
   { force = false } = {}
 ) {
   const action = "push";
+  /** @param {string} message */
   const fail = (message) => {
     return buildFailedResults(adapter, action, entry.id, entry.path, message);
   };

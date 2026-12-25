@@ -21,7 +21,10 @@ const BROWSER_COMMANDS = {
   },
 };
 
-/** Every other platform (Linux, BSDs) follows the freedesktop convention. */
+/**
+ * Every other platform (Linux, BSDs) follows the freedesktop convention.
+ * @param {string} url
+ */
 const FALLBACK_BROWSER_COMMAND = (url) => {
   return {
     command: "xdg-open",

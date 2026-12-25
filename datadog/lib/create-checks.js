@@ -7,7 +7,7 @@
  * The ID of the first artifact whose `field` is `value`, or null when none
  * is.
  *
- * @param {Object[]} artifacts
+ * @param {Record<string, unknown>[]} artifacts
  * @param {string} field e.g. "title".
  * @param {string} value
  * @param {(artifact: any) => string} getId
@@ -25,7 +25,7 @@ export function findIdByField(artifacts, field, value, getId) {
  * Rejects a definition with fields Datadog sets itself, e.g. one copied from
  * another artifact's API response.
  *
- * @param {Object} definition
+ * @param {Record<string, unknown>} definition
  * @param {string[]} readOnlyFields
  * @throws {Error} Naming the read-only fields the definition has.
  */

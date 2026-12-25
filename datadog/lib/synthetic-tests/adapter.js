@@ -14,6 +14,7 @@ import { READ_ONLY_SUITE_FIELDS } from "../synthetic-suites/synthetic-suite.js";
 import { buildTitledPath } from "../../../shared/slug.js";
 import { buildDatadogWebUrl } from "../web-url.js";
 
+/** @param {{ public_id: string }} test */
 function getTestId(test) {
   return test.public_id;
 }
@@ -166,9 +167,12 @@ export const syntheticTestAdapter = {
 
       await client.updateSyntheticSuite(suiteId, {
         ...suite,
-        tests: (suite.tests ?? []).filter((test) => {
-          return test.public_id !== testId;
-        }),
+        tests: (suite.tests ?? []).filter(
+          /** @param {{ public_id: string }} test */
+          (test) => {
+            return test.public_id !== testId;
+          }
+        ),
       });
 
       return client.getSyntheticSuite(suiteId);

@@ -18,6 +18,10 @@ const TITLE_HEADING_PATTERN = /^# +(\S.*?)[ \t]*(?:\n+|$)/;
 const MISSING_TITLE_HEADING_MESSAGE =
   'Start the file with the page title as a "# " heading: it becomes the page title, and is left out of the page body.';
 
+/**
+ * @param {unknown} value
+ * @returns {unknown}
+ */
 function sortKeysDeep(value) {
   if (Array.isArray(value)) {
     return value.map(sortKeysDeep);
@@ -28,7 +32,10 @@ function sortKeysDeep(value) {
       Object.keys(value)
         .sort()
         .map((key) => {
-          return [key, sortKeysDeep(value[key])];
+          return [
+            key,
+            sortKeysDeep(/** @type {Record<string, unknown>} */ (value)[key]),
+          ];
         })
     );
   }
@@ -41,6 +48,8 @@ function sortKeysDeep(value) {
  * comments by sorting object keys, so comparing two otherwise-identical
  * markdown strings isn't tripped up by harmless key-order differences the
  * parser introduces when it rebuilds those attrs from scratch.
+ *
+ * @param {string} markdown
  */
 function normalizeAdfCommentAttrs(markdown) {
   return markdown.replace(/attrs='(\{.*?\})'/g, (match, json) => {
@@ -52,10 +61,14 @@ function normalizeAdfCommentAttrs(markdown) {
   });
 }
 
-// Strict on purpose, trailing newlines included: Confluence trims them, so a
-// push whose only change is an editor-added newline would have no effect on
-// the page. Failing tells the user nothing would change instead of reporting
-// a push that did nothing. Don't relax this to ignore trailing newlines.
+/**
+ * Strict on purpose, trailing newlines included: Confluence trims them, so a
+ * push whose only change is an editor-added newline would have no effect on
+ * the page. Failing tells the user nothing would change instead of reporting
+ * a push that did nothing. Don't relax this to ignore trailing newlines.
+ *
+ * @param {string} markdown
+ */
 function isRoundTripSafe(markdown) {
   return (
     normalizeAdfCommentAttrs(adfToMarkdown(markdownToAdf(markdown))) ===

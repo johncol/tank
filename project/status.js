@@ -1,4 +1,5 @@
 /**
+ * @typedef {import("../shared/actions/results.js").ActionResult} ActionResult
  * @typedef {import("../shared/manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -51,10 +52,10 @@ export async function runStatus(argv) {
  *
  * @param {string} rootDir The project root.
  * @param {Object} [options]
- * @param {Object[]} [options.results] Where each result is pushed as it
+ * @param {ActionResult[]} [options.results] Where each result is pushed as it
  *   goes, so the caller still has them when a step throws.
  * @param {import("./tools.js").Tool[]} [options.tools]
- * @returns {Promise<Object[]>}
+ * @returns {Promise<ActionResult[]>}
  */
 export async function collectStatus(
   rootDir,
@@ -71,7 +72,7 @@ export async function collectStatus(
  * Pushes one tool's results, as `collectStatus` describes them.
  * @param {string} rootDir The project root.
  * @param {import("./tools.js").Tool} tool
- * @param {Object[]} results
+ * @param {ActionResult[]} results
  */
 async function collectToolStatus(rootDir, tool, results) {
   const toolDir = path.join(rootDir, tool.name);
@@ -145,6 +146,7 @@ function findTrackedFileState(content, entry) {
   return null;
 }
 
+/** @param {string} filePath */
 async function readFileOrNull(filePath) {
   try {
     return await readFile(filePath, "utf8");

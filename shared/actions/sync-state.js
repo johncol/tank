@@ -7,7 +7,13 @@
 import { hashContent } from "../hash.js";
 import { getErrorStatus } from "../error.js";
 
-/** Reads the remote, or returns null if it doesn't exist (a 404). */
+/**
+ * Reads the remote, or returns null if it doesn't exist (a 404).
+ *
+ * @param {Adapter} adapter
+ * @param {any} client
+ * @param {string} id
+ */
 export async function getRemoteOrNull(adapter, client, id) {
   try {
     return await adapter.getRemote(client, id);

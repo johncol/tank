@@ -36,6 +36,10 @@ const SUPPORTED_TEST_TYPES = ["api", "browser"];
 /** How many items each page of a list request holds. */
 const PAGE_SIZE = 100;
 
+/**
+ * @param {string} type
+ * @param {string} verb
+ */
 function assertSupportedTestType(type, verb) {
   if (!SUPPORTED_TEST_TYPES.includes(type)) {
     throw new Error(
@@ -72,7 +76,7 @@ export class DatadogClient {
    * Limits are low on some endpoints (e.g. 20 log-based metric reads per 10
    * seconds), so bulk pulls/pushes hit them.
    *
-   * @param path
+   * @param {string} path
    * @param {Object} [options]
    * @param {string} [options.method]
    * @param {unknown} [options.body]
@@ -93,7 +97,9 @@ export class DatadogClient {
   }
 
   /** Fetches a dashboard's full definition, including read-only fields like
-   * `id`, `author_handle`, and `modified_at`. */
+   * `id`, `author_handle`, and `modified_at`.
+   * @param {string} dashboardId
+   */
   async getDashboard(dashboardId) {
     return this.request(`/dashboard/${dashboardId}`);
   }
@@ -101,7 +107,10 @@ export class DatadogClient {
   /** Overwrites a dashboard with the given definition. Datadog's update
    * endpoint has no server-side optimistic concurrency check: it always
    * applies the write, regardless of whether the dashboard changed since it
-   * was last read. */
+   * was last read.
+   * @param {string} dashboardId
+   * @param {Record<string, unknown>} dashboard
+   */
   async updateDashboard(dashboardId, dashboard) {
     return this.request(`/dashboard/${dashboardId}`, {
       method: "PUT",
@@ -146,20 +155,26 @@ export class DatadogClient {
   }
 
   /** Creates a dashboard from the given definition and returns it, with the
-   * `id` Datadog assigned. */
+   * `id` Datadog assigned.
+   * @param {Record<string, unknown>} dashboard
+   */
   async createDashboard(dashboard) {
     return this.request("/dashboard", { method: "POST", body: dashboard });
   }
 
   /** Deletes a dashboard. The monitors and metrics its widgets show aren't
-   * deleted. */
+   * deleted.
+   * @param {string} dashboardId
+   */
   async deleteDashboard(dashboardId) {
     await this.request(`/dashboard/${dashboardId}`, { method: "DELETE" });
   }
 
   /** Fetches a log-based metric's definition. The response has no
    * modified_at or version field, only the metric's `id` (its name) and
-   * `attributes` (filter, group_by, compute). */
+   * `attributes` (filter, group_by, compute).
+   * @param {string} metricId
+   */
   async getLogMetric(metricId) {
     const response = await this.request(
       `/logs/config/metrics/${encodeURIComponent(metricId)}`,
@@ -171,7 +186,10 @@ export class DatadogClient {
 
   /** Updates a log-based metric's filter and group_by. Datadog rejects any
    * change to `compute` (it's fixed at creation), and like dashboards,
-   * there's no server-side optimistic concurrency check. */
+   * there's no server-side optimistic concurrency check.
+   * @param {string} metricId
+   * @param {{ filter: unknown, group_by: unknown[] }} attributes
+   */
   async updateLogMetric(metricId, { filter, group_by }) {
     const response = await this.request(
       `/logs/config/metrics/${encodeURIComponent(metricId)}`,
@@ -188,7 +206,10 @@ export class DatadogClient {
   }
 
   /** Creates a log-based metric named `metricId`. Datadog responds with 409
-   * if a metric with that name already exists. */
+   * if a metric with that name already exists.
+   * @param {string} metricId
+   * @param {{ filter: unknown, group_by: unknown[], compute: unknown }} attributes
+   */
   async createLogMetric(metricId, { filter, group_by, compute }) {
     const response = await this.request("/logs/config/metrics", {
       method: "POST",
@@ -205,7 +226,10 @@ export class DatadogClient {
     return response.data;
   }
 
-  /** Deletes a log-based metric. Its history in Datadog is lost. */
+  /**
+   * Deletes a log-based metric. Its history in Datadog is lost.
+   * @param {string} metricId
+   */
   async deleteLogMetric(metricId) {
     await this.request(`/logs/config/metrics/${encodeURIComponent(metricId)}`, {
       method: "DELETE",
@@ -214,14 +238,19 @@ export class DatadogClient {
   }
 
   /** Fetches a monitor's full definition, including read-only fields like
-   * `id`, `creator`, and `modified`, and its live `overall_state`. */
+   * `id`, `creator`, and `modified`, and its live `overall_state`.
+   * @param {string | number} monitorId
+   */
   async getMonitor(monitorId) {
     return this.request(`/monitor/${monitorId}`);
   }
 
   /** Overwrites a monitor with the given definition. Like dashboards, there's
    * no server-side optimistic concurrency check. The response holds the new
-   * `modified`, but not the same fields as getMonitor (e.g. no `creator`). */
+   * `modified`, but not the same fields as getMonitor (e.g. no `creator`).
+   * @param {string} monitorId
+   * @param {Record<string, unknown>} monitor
+   */
   async updateMonitor(monitorId, monitor) {
     return this.request(`/monitor/${monitorId}`, {
       method: "PUT",
@@ -230,7 +259,9 @@ export class DatadogClient {
   }
 
   /** Lists the monitors whose name contains `name` (Datadog matches part of
-   * the name, ignoring case), one page at a time. */
+   * the name, ignoring case), one page at a time.
+   * @param {string} name
+   */
   async listMonitorsByName(name) {
     return this.listAllPages(
       (pageNumber) => {
@@ -244,37 +275,49 @@ export class DatadogClient {
 
   /** Creates a monitor from the given definition and returns it, with the
    * `id` Datadog assigned. Like updateMonitor, the response's fields differ
-   * from getMonitor's. */
+   * from getMonitor's.
+   * @param {Record<string, unknown>} monitor
+   */
   async createMonitor(monitor) {
     return this.request("/monitor", { method: "POST", body: monitor });
   }
 
   /** Deletes a monitor. Datadog refuses if other resources (e.g. SLOs or
-   * composite monitors) still depend on it. */
+   * composite monitors) still depend on it.
+   * @param {string} monitorId
+   */
   async deleteMonitor(monitorId) {
     await this.request(`/monitor/${monitorId}`, { method: "DELETE" });
   }
 
   /** Fetches a synthetic test's full definition (any type), including
-   * read-only fields like `public_id`, `creator`, and `modified_at`. */
+   * read-only fields like `public_id`, `creator`, and `modified_at`.
+   * @param {string} testId
+   */
   async getSyntheticTest(testId) {
     return this.request(`/synthetics/tests/${testId}`);
   }
 
   /** Lists the suites that include the given synthetic test, as
-   * `[{ public_id, name }]`. A test can belong to zero, one, or many suites. */
+   * `[{ public_id, name }]`. A test can belong to zero, one, or many suites.
+   * @param {string} testId
+   * @returns {Promise<{ public_id: string, name: string }[]>}
+   */
   async getSyntheticTestParentSuites(testId) {
     const response = await this.request(
       `/synthetics/tests/${testId}/parent-suites`,
       { apiVersion: "v2" }
     );
 
-    return response.data.map((parentSuite) => {
-      return {
-        public_id: parentSuite.attributes.public_id,
-        name: parentSuite.attributes.name,
-      };
-    });
+    return response.data.map(
+      /** @param {{ attributes: { public_id: string, name: string } }} parentSuite */
+      (parentSuite) => {
+        return {
+          public_id: parentSuite.attributes.public_id,
+          name: parentSuite.attributes.name,
+        };
+      }
+    );
   }
 
   /** Lists every synthetic test (any type), as Datadog's summaries (with
@@ -292,7 +335,9 @@ export class DatadogClient {
 
   /** Creates a synthetic test from the given definition and returns it,
    * with the `public_id` Datadog assigned. Like edits, the endpoint depends
-   * on the test's type. */
+   * on the test's type.
+   * @param {{ type: string } & Record<string, unknown>} test
+   */
   async createSyntheticTest(test) {
     assertSupportedTestType(test.type, "Creating");
 
@@ -304,7 +349,10 @@ export class DatadogClient {
 
   /** Overwrites a synthetic test with the given definition. Datadog's edit
    * endpoint depends on the test's type ("api" or "browser"), and, like
-   * dashboards, has no server-side optimistic concurrency check. */
+   * dashboards, has no server-side optimistic concurrency check.
+   * @param {string} testId
+   * @param {{ type: string } & Record<string, unknown>} test
+   */
   async updateSyntheticTest(testId, test) {
     assertSupportedTestType(test.type, "Pushing");
 
@@ -315,7 +363,9 @@ export class DatadogClient {
   }
 
   /** Deletes a synthetic test. Datadog refuses if other resources (e.g. SLOs
-   * or composite monitors) still depend on it. */
+   * or composite monitors) still depend on it.
+   * @param {string} testId
+   */
   async deleteSyntheticTest(testId) {
     await this.request("/synthetics/tests/delete", {
       method: "POST",
@@ -324,7 +374,9 @@ export class DatadogClient {
   }
 
   /** Fetches a synthetic suite's `attributes`: its definition (name, tests,
-   * options, ...) plus read-only fields like `public_id` and `modified_at`. */
+   * options, ...) plus read-only fields like `public_id` and `modified_at`.
+   * @param {string} suiteId
+   */
   async getSyntheticSuite(suiteId) {
     const response = await this.request(`/synthetics/suites/${suiteId}`, {
       apiVersion: "v2",
@@ -334,7 +386,10 @@ export class DatadogClient {
   }
 
   /** Overwrites a synthetic suite with the given definition (its
-   * `attributes`). No server-side optimistic concurrency check either. */
+   * `attributes`). No server-side optimistic concurrency check either.
+   * @param {string} suiteId
+   * @param {Record<string, unknown>} suite
+   */
   async updateSyntheticSuite(suiteId, suite) {
     const response = await this.request(`/synthetics/suites/${suiteId}`, {
       method: "PUT",
@@ -345,7 +400,10 @@ export class DatadogClient {
     return response.data.attributes;
   }
 
-  /** Deletes a synthetic suite. Its tests aren't deleted. */
+  /**
+   * Deletes a synthetic suite. Its tests aren't deleted.
+   * @param {string} suiteId
+   */
   async deleteSyntheticSuite(suiteId) {
     await this.request("/synthetics/suites/bulk-delete", {
       method: "POST",

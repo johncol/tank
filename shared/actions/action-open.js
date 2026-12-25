@@ -1,5 +1,6 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./results.js").ActionResult} ActionResult
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -15,7 +16,7 @@ import { buildResult, buildUnsupportedResult } from "./results.js";
  * @param {{ variables: Record<string, string>,
  *   openUrl: (url: string) => Promise<void> }} options `variables` are the
  *   tool's `openVariables`.
- * @returns {Promise<Object[]>} The open result, with the URL in `message`.
+ * @returns {Promise<ActionResult[]>} The open result, with the URL in `message`.
  */
 export async function openOne(adapter, entry, { variables, openUrl }) {
   const action = "open";

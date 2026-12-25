@@ -1,3 +1,8 @@
+/**
+ * @typedef {import("../shared/actions/results.js").ActionResult} ActionResult
+ * @typedef {import("../shared/cli-arguments.js").ArgumentOptions} ArgumentOptions
+ */
+
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
@@ -153,9 +158,9 @@ function parseInitArguments(argv) {
   return settingValues;
 }
 
-/** @returns {import("node:util").ParseArgsConfig["options"]} */
+/** @returns {ArgumentOptions} */
 function buildParseOptions() {
-  /** @type {import("node:util").ParseArgsConfig["options"]} */
+  /** @type {ArgumentOptions} */
   const options = {};
 
   for (const setting of PROJECT_SETTINGS) {
@@ -219,11 +224,11 @@ function printBanner() {
  *
  * @param {string} rootDir The folder to make a project root.
  * @param {Object} [options]
- * @param {Object[]} [options.results] Where each result is pushed as it
+ * @param {ActionResult[]} [options.results] Where each result is pushed as it
  *   goes, so the caller still has them when a step throws.
  * @param {Record<string, string>} [options.settingValues] Values for
  *   tank.env, keyed by setting name.
- * @returns {Promise<Object[]>} One result per file checked, plus one per
+ * @returns {Promise<ActionResult[]>} One result per file checked, plus one per
  *   git step.
  * @throws {Error} When the folder is already a project, or a git step
  *   fails (the files stay written).
@@ -277,7 +282,7 @@ export async function initProject(
       return result.status === "success" && result.path;
     })
     .map((result) => {
-      return result.path;
+      return /** @type {string} */ (result.path);
     });
 
   results.push(commitFiles(rootDir, writtenPaths));
@@ -333,7 +338,7 @@ function appendMissingLines(content, requiredLines) {
  *
  * @param {string} rootDir
  * @param {string[]} filePaths Paths from the project root.
- * @returns {Object} The commit's result.
+ * @returns {ActionResult} The commit's result.
  * @throws {Error} When git can't commit (e.g. no git identity is set).
  */
 function commitFiles(rootDir, filePaths) {

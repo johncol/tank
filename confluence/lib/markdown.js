@@ -1,3 +1,10 @@
+/**
+ * @typedef {import("extended-markdown-adf-parser").ADFDocument} ADFDocument
+ * @typedef {import("extended-markdown-adf-parser").ADFNode} ADFNode
+ * @typedef {import("extended-markdown-adf-parser").ADFMark} ADFMark
+ * @typedef {ADFDocument | ADFNode | ADFNode[] | ADFMark | ADFMark[]} ADFPart
+ */
+
 import { Parser } from "extended-markdown-adf-parser";
 
 const parser = new Parser();
@@ -11,6 +18,9 @@ const parser = new Parser();
  * though it renders such a cell as "<br>"-joined text on the way out. So a
  * literal "<br>" inside a table cell is reinterpreted here as the paragraph
  * break it came from, instead of being left as literal, unparsed text.
+ *
+ * @param {string} markdown
+ * @returns {ADFDocument}
  */
 export function markdownToAdf(markdown) {
   return splitTableCellLineBreaks(parser.markdownToAdf(markdown));
@@ -31,10 +41,13 @@ export function markdownToAdf(markdown) {
  * Node types the parser doesn't know how to render as markdown at all
  * (e.g. Confluence macros like a table-of-contents) fall back to a raw ADF
  * JSON dump wrapped in an `<!-- adf:unknown -->` comment, which the parser
- * also can't read back in. Those are rendered as a plain ```json code
+ * also can't read back in. Those are rendered as a plain JSON code
  * block instead: it's not a perfect round trip (pushing it back recreates
  * a static code block, not the live macro), but it's stable and readable,
  * instead of being silently mangled on the next push.
+ *
+ * @param {ADFDocument} adf
+ * @returns {string}
  */
 export function adfToMarkdown(adf) {
   return stripHardBreakPadding(
@@ -42,16 +55,21 @@ export function adfToMarkdown(adf) {
   );
 }
 
+/**
+ * @template {ADFPart} T
+ * @param {T} node
+ * @returns {T}
+ */
 function stripEditorOnlyAttrs(node) {
   if (Array.isArray(node)) {
-    return node.map(stripEditorOnlyAttrs);
+    return /** @type {T} */ (node.map(stripEditorOnlyAttrs));
   }
 
   if (node === null || typeof node !== "object") {
     return node;
   }
 
-  const cloned = { ...node };
+  const cloned = /** @type {ADFNode} */ ({ ...node });
 
   if (cloned.attrs) {
     cloned.attrs = stripNodeAttrs(cloned.type, cloned.attrs);
@@ -65,10 +83,14 @@ function stripEditorOnlyAttrs(node) {
     cloned.marks = stripEditorOnlyAttrs(cloned.marks);
   }
 
-  return cloned;
+  return /** @type {T} */ (cloned);
 }
 
-/** Returns a node's attributes without the editor's bookkeeping. */
+/**
+ * Returns a node's attributes without the editor's bookkeeping.
+ * @param {string} type
+ * @param {NonNullable<ADFNode["attrs"]>} originalAttrs
+ */
 function stripNodeAttrs(type, originalAttrs) {
   const attrs = { ...originalAttrs };
   delete attrs.localId;
@@ -97,6 +119,7 @@ function stripNodeAttrs(type, originalAttrs) {
 const UNKNOWN_NODE_FALLBACK =
   /<!-- adf:unknown type="[a-zA-Z0-9_-]+" -->\n([\s\S]*?)\n<!-- \/adf:unknown -->/g;
 
+/** @param {string} markdown */
 function rewriteUnknownNodeFallbacks(markdown) {
   return markdown.replace(UNKNOWN_NODE_FALLBACK, (_match, json) => {
     return "```json\n" + json + "\n```";
@@ -109,21 +132,28 @@ function rewriteUnknownNodeFallbacks(markdown) {
  * then gets turned into "<br>", leaving its 2 leading spaces behind in the
  * visible text. Left in place, those 2 spaces would accumulate by 2 more on
  * every future push/pull cycle, so they're stripped back out here.
+ *
+ * @param {string} markdown
  */
 function stripHardBreakPadding(markdown) {
   return markdown.replace(/ {2}<br>/g, "<br>");
 }
 
+/**
+ * @template {ADFPart} T
+ * @param {T} node
+ * @returns {T}
+ */
 function splitTableCellLineBreaks(node) {
   if (Array.isArray(node)) {
-    return node.map(splitTableCellLineBreaks);
+    return /** @type {T} */ (node.map(splitTableCellLineBreaks));
   }
 
   if (node === null || typeof node !== "object") {
     return node;
   }
 
-  const cloned = { ...node };
+  const cloned = /** @type {ADFNode} */ ({ ...node });
 
   if (
     (cloned.type === "tableCell" || cloned.type === "tableHeader") &&
@@ -134,7 +164,7 @@ function splitTableCellLineBreaks(node) {
     cloned.content = splitTableCellLineBreaks(cloned.content);
   }
 
-  return cloned;
+  return /** @type {T} */ (cloned);
 }
 
 /**
@@ -145,6 +175,8 @@ function splitTableCellLineBreaks(node) {
  * Replacing it with an actual `hardBreak` node (the ADF node Confluence
  * itself uses for a Cmd+Enter break inside a cell) is what makes the cell
  * render as "<br>"-joined text again the next time it's fetched.
+ *
+ * @param {ADFNode} node
  */
 function isBrMarker(node) {
   return (
@@ -156,6 +188,10 @@ function isBrMarker(node) {
   );
 }
 
+/**
+ * @param {ADFNode[]} cellContent
+ * @returns {ADFNode[]}
+ */
 function replaceBrMarkersWithHardBreak(cellContent) {
   return cellContent.flatMap((node) => {
     return isBrMarker(node) ? [{ type: "hardBreak" }] : [node];

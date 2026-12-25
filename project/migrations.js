@@ -1,3 +1,5 @@
+/** @typedef {import("../shared/actions/results.js").ActionResult} ActionResult */
+
 import { getErrorMessage } from "../shared/error.js";
 
 /**
@@ -30,11 +32,12 @@ export const MIGRATIONS = [];
  * @param {string} rootDir The project root.
  * @param {string} action The command's action, reported in each result.
  * @param {Migration[]} [migrations] Defaults to every tank migration.
- * @returns {Promise<Object[]>} One result per migration that ran.
+ * @returns {Promise<ActionResult[]>} One result per migration that ran.
  * @throws {Error} When a migration fails, since later steps may rely on the
  *   new format.
  */
 export async function runMigrations(rootDir, action, migrations = MIGRATIONS) {
+  /** @type {ActionResult[]} */
   const results = [];
 
   for (const migration of migrations) {

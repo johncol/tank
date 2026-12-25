@@ -4,6 +4,7 @@ import { buildDatadogWebUrl } from "../web-url.js";
 
 const LOG_METRICS_PATH = "synced/log-metrics";
 
+/** @param {string | undefined} metricId */
 function buildLogMetricPath(metricId) {
   return `${LOG_METRICS_PATH}/${metricId}.json`;
 }
@@ -67,7 +68,7 @@ export const logMetricAdapter = {
   async createRemote(client, id, content) {
     const localAttributes = JSON.parse(content);
 
-    return client.createLogMetric(id, {
+    return client.createLogMetric(/** @type {string} */ (id), {
       filter: localAttributes.filter,
       group_by: localAttributes.group_by ?? [],
       compute: localAttributes.compute,

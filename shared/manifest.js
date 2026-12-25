@@ -19,6 +19,8 @@ import { isMap, parseDocument, Scalar } from "yaml";
  * @property {string} contentHash Hash of the local file at the last sync.
  * @property {string} lastSyncedAt When a sync last changed the file or the
  *   remote, as an ISO 8601 timestamp.
+ *
+ * @typedef {import("yaml").Document} ManifestDocument
  */
 
 /** Every tool's manifest, in the tool's folder at the project root. */
@@ -86,7 +88,10 @@ export function listManifestEntries(document) {
 
 /** Writes the given manifest document back to the given manifest path,
  * through a temporary file renamed over it, so an interrupted write never
- * leaves a truncated manifest. */
+ * leaves a truncated manifest.
+ * @param {ManifestDocument} document
+ * @param {string} manifestPath
+ */
 export async function saveManifest(document, manifestPath) {
   const temporaryPath = `${manifestPath}.tmp`;
 
@@ -95,7 +100,9 @@ export async function saveManifest(document, manifestPath) {
 }
 
 /** Returns the manifest document's YAML text. An emptied manifest is just its
- * header, like a new project's, rather than the header followed by `null`. */
+ * header, like a new project's, rather than the header followed by `null`.
+ * @param {ManifestDocument} document
+ */
 export function stringifyManifest(document) {
   const text = String(document);
 
@@ -145,7 +152,10 @@ export function updateManifestEntry(document, key, patch) {
 }
 
 /** Removes one entry from the manifest document, keyed by `key` (the
- * entry's top-level YAML key). */
+ * entry's top-level YAML key).
+ * @param {ManifestDocument} document
+ * @param {string} key
+ */
 export function removeManifestEntry(document, key) {
   document.delete(key);
 
@@ -158,7 +168,10 @@ export function removeManifestEntry(document, key) {
 
 /** Returns whether an entry in the manifest document is keyed by `key`
  * (i.e. already tracks that path), including entries added since it was
- * loaded. */
+ * loaded.
+ * @param {ManifestDocument} document
+ * @param {string} key
+ */
 export function isPathTracked(document, key) {
   return document.has(key);
 }

@@ -1,3 +1,5 @@
+/** @typedef {import("../shared/actions/results.js").ActionResult} ActionResult */
+
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { PROJECT_ENV_FILE_NAME } from "../shared/config.js";
@@ -46,9 +48,9 @@ export async function runUpgrade(argv) {
  * @param {Object} [options]
  * @param {string} [options.action] Reported in each result.
  * @param {import("./migrations.js").Migration[]} [options.migrations]
- * @param {Object[]} [options.results] Where each result is pushed as it
+ * @param {ActionResult[]} [options.results] Where each result is pushed as it
  *   goes, so the caller still has them when a step throws.
- * @returns {Promise<Object[]>} One result per file checked, and per
+ * @returns {Promise<ActionResult[]>} One result per file checked, and per
  *   migration run.
  * @throws {Error} When a migration fails.
  */

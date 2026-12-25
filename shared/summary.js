@@ -2,6 +2,8 @@
  * The one JSON summary every tank command prints to stdout, and the exit
  * code that comes with it.
  *
+ * @typedef {import("./actions/results.js").ActionResult} ActionResult
+ *
  * @typedef {Object} Summary
  * @property {boolean} ok Whether the run had no error and no failed result.
  * @property {string} [error] Why the run stopped before or while running
@@ -10,7 +12,7 @@
  * @property {number} succeeded
  * @property {number} skipped
  * @property {number} failed
- * @property {Object[]} results
+ * @property {ActionResult[]} results
  */
 
 /** Flags that ask for a command's usage text instead of running it. */
@@ -20,7 +22,7 @@ const HELP_FLAGS = ["--help", "-h"];
  * Builds the run's JSON summary from its results, and the error that
  * stopped it, if any.
  *
- * @param {Object[]} results
+ * @param {ActionResult[]} results
  * @param {string} [error]
  * @returns {Summary}
  */

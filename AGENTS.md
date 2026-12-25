@@ -15,11 +15,19 @@ Fix any failures before considering the task done.
 
 ## TypeScript checking scope
 
-`tsc --checkJs` runs with `strict: true` but `noImplicitAny: false`. This is
-intentional: full JSDoc coverage on every function (so `noImplicitAny` could
-be enabled) was considered and rejected as not worth the effort for this
-codebase (internal CLI tooling, no external consumers). Add JSDoc types
-opportunistically when touching a function, not as a dedicated effort.
+`npm run typecheck` checks the JavaScript through its JSDoc with
+`strict: true`, which includes `noImplicitAny`. Give every function parameter
+a JSDoc type, unless TypeScript infers it (as in most callbacks).
+
+- Reuse the typedef from the module that owns the shape, such as
+  `ManifestEntry` in `shared/manifest.js` or `ActionResult` in
+  `shared/actions/results.js`.
+- Use an explicit `any` only for data whose shape isn't known here: raw
+  Confluence and Datadog API JSON, the documents built from it, and the
+  client in the shared engine, which serves every tool.
+- Keep backticks paired in a JSDoc comment: after an unpaired one, TypeScript
+  ignores the tags.
+- Tests (`__tests__`) aren't type-checked.
 
 ## Sync tool conventions
 

@@ -35,6 +35,7 @@ import {
  *
  * @typedef {import("./cli-arguments.js").KindDefinition} KindDefinition
  * @typedef {import("./manifest.js").ManifestEntry} ManifestEntry
+ * @typedef {import("./actions/results.js").ActionResult} ActionResult
  * @typedef {import("./summary.js").Summary} Summary
  */
 
@@ -102,8 +103,8 @@ export async function loadToolManifest(rootDir) {
  * @param {() => boolean} [tool.readAutoCommit] Whether to commit the
  *   files a successful run changed (the project's TANK_AUTO_COMMIT). Read
  *   only once the flags are parsed, so --help works outside a project.
- * @param {(rootDir: string, results: Object[], message?: string) =>
- *   Object | undefined} [tool.commitChanges] Commits the run's changes and
+ * @param {(rootDir: string, results: ActionResult[], message?: string) =>
+ *   ActionResult | undefined} [tool.commitChanges] Commits the run's changes and
  *   returns the commit's result. Defaults to committing with git.
  * @returns {Promise<Summary>}
  */

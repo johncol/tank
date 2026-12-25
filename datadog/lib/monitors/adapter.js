@@ -6,12 +6,16 @@ import { buildDatadogWebUrl } from "../web-url.js";
 
 const MONITORS_PATH = "synced/monitors";
 
+/** @param {string | undefined} fileName */
 function buildMonitorPath(fileName) {
   return `${MONITORS_PATH}/${fileName}.json`;
 }
 
-// Datadog's monitor IDs are numbers, but --id gives them to fetch as text,
-// so created entries keep them as text too.
+/**
+ * Datadog's monitor IDs are numbers, but --id gives them to fetch as text,
+ * so created entries keep them as text too.
+ * @param {{ id: number }} monitor
+ */
 function getMonitorId(monitor) {
   return String(monitor.id);
 }

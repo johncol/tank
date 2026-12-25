@@ -1,8 +1,16 @@
 /**
+ * @typedef {import("./adapter.js").Action} Action
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
+/**
+ * @param {Adapter} adapter
+ * @param {string} id
+ * @param {Action} action
+ * @returns {string}
+ */
 export function buildRemoteMissingMessage(adapter, id, action) {
   const missing = `${adapter.label} ${id} no longer exists in ${adapter.systemName}.`;
 
@@ -17,6 +25,10 @@ export function buildRemoteMissingMessage(adapter, id, action) {
   return `${missing} Remove its entry from sync-manifest.yaml to stop tracking it.`;
 }
 
+/**
+ * @param {Action} action
+ * @returns {string}
+ */
 export function buildUnsyncedLocalChangesMessage(action) {
   const consequence = action === "delete" ? "delete it anyway" : "discard it";
 
@@ -53,6 +65,11 @@ export function buildRemoteChangedMessage(
   return `${adapter.label} ${describeRemoteChange(entry, liveRemoteVersion)}. Pull it first, or use --force to ${consequence}.`;
 }
 
+/**
+ * @param {ManifestDocument} document
+ * @param {string} artifactPath
+ * @returns {string}
+ */
 export function buildTrackedByAnotherEntryMessage(document, artifactPath) {
   const otherId = document.getIn([artifactPath, "id"]);
 

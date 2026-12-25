@@ -7,6 +7,7 @@ import { buildDatadogWebUrl } from "../web-url.js";
 const DASHBOARDS_PATH = "synced/dashboards";
 const DASHBOARD_FILE_EXTENSION = ".json";
 
+/** @param {{ id: string }} dashboard */
 function getDashboardId(dashboard) {
   return dashboard.id;
 }
