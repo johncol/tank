@@ -41,45 +41,15 @@ export async function requestJson(
   const { host, pathname } = new URL(url);
   const requestDescription = `${serviceName} API ${method} ${host}${pathname}`;
 
-  /** @type {Response | undefined} */
-  let response;
-  let responseText = "";
-
-  for (let attempt = 0; attempt <= MAX_RATE_LIMIT_RETRIES; attempt++) {
-    try {
-      response = await fetch(url, {
-        method,
-        headers: {
-          Accept: "application/json",
-          ...headers,
-          ...(body ? { "Content-Type": "application/json" } : {}),
-        },
-        body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(timeoutMilliseconds),
-      });
-      // The timeout also covers reading the body, so read it in the same attempt.
-      responseText = await response.text();
-    } catch (error) {
-      throw new Error(
-        `${requestDescription} failed: ${describeNetworkError(error, timeoutMilliseconds)}`,
-        { cause: error }
-      );
-    }
-
-    if (response.status !== 429 || attempt === MAX_RATE_LIMIT_RETRIES) {
-      break;
-    }
-
-    const resetSeconds =
-      Number(response.headers.get(rateLimitResetHeader)) ||
-      DEFAULT_RATE_LIMIT_WAIT_SECONDS;
-    await sleep(resetSeconds * 1000 * rateLimitWaitMultiplier);
-  }
-
-  if (!response) {
-    // Unreachable: the loop above always runs at least once.
-    throw new Error(`${serviceName} API request never executed`);
-  }
+  const { response, responseText } = await fetchWithRateLimitRetries(url, {
+    requestDescription,
+    headers,
+    rateLimitResetHeader,
+    method,
+    body,
+    rateLimitWaitMultiplier,
+    timeoutMilliseconds,
+  });
 
   if (!response.ok) {
     throw Object.assign(
@@ -104,6 +74,59 @@ export async function requestJson(
         `(content-type: ${contentType}). Check that the ${serviceName} base URL setting is correct.`,
       { cause: error }
     );
+  }
+}
+
+/**
+ * Sends the request, waiting and sending it again while it's rate limited.
+ * @returns {Promise<{ response: Response, responseText: string }>} The last
+ *   response, which is still a 429 once the retries run out.
+ * @throws {Error} On a network failure or a timeout.
+ */
+async function fetchWithRateLimitRetries(
+  url,
+  {
+    requestDescription,
+    headers,
+    rateLimitResetHeader,
+    method,
+    body,
+    rateLimitWaitMultiplier,
+    timeoutMilliseconds,
+  }
+) {
+  for (let attempt = 0; ; attempt++) {
+    let response;
+    let responseText;
+
+    try {
+      response = await fetch(url, {
+        method,
+        headers: {
+          Accept: "application/json",
+          ...headers,
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(timeoutMilliseconds),
+      });
+      // The timeout also covers reading the body, so read it in the same attempt.
+      responseText = await response.text();
+    } catch (error) {
+      throw new Error(
+        `${requestDescription} failed: ${describeNetworkError(error, timeoutMilliseconds)}`,
+        { cause: error }
+      );
+    }
+
+    if (response.status !== 429 || attempt === MAX_RATE_LIMIT_RETRIES) {
+      return { response, responseText };
+    }
+
+    const resetSeconds =
+      Number(response.headers.get(rateLimitResetHeader)) ||
+      DEFAULT_RATE_LIMIT_WAIT_SECONDS;
+    await sleep(resetSeconds * 1000 * rateLimitWaitMultiplier);
   }
 }
 
