@@ -3,7 +3,9 @@
  * or every tracked one, and saves the manifest.
  *
  * @typedef {import("./adapter.js").Adapter} Adapter
+ * @typedef {import("./adapter.js").ParentRelation} ParentRelation
  * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  * @typedef {import("../cli-arguments.js").KindDefinition} KindDefinition
  * @typedef {import("../cli-arguments.js").CliOptions} CliOptions
@@ -42,8 +44,9 @@ export class ManifestSaveError extends Error {
  * @param {{ kinds: Object<string, KindDefinition>, rootDir: string,
  *   createClient: () => any, openVariables: string[],
  *   openUrl: (url: string) => Promise<void>,
- *   loadManifest: () => Promise<{ document: any, entries: ManifestEntry[] }>,
- *   saveManifest: (document: any) => Promise<void> }} tool
+ *   loadManifest: () => Promise<{ document: ManifestDocument,
+ *   entries: ManifestEntry[] }>,
+ *   saveManifest: (document: ManifestDocument) => Promise<void> }} tool
  * @returns {Promise<ActionResult[]>}
  */
 export async function runAction(options, tool) {
@@ -81,7 +84,7 @@ export async function runAction(options, tool) {
     let parent;
 
     if (parentName !== undefined) {
-      const parentFlag = /** @type {any} */ (adapter.parent).flag;
+      const parentFlag = /** @type {ParentRelation} */ (adapter.parent).flag;
       const selection = selectEntryByName(
         /** @type {Adapter} */ (parentAdapter),
         entries.filter((entry) => {
@@ -154,7 +157,7 @@ export async function runAction(options, tool) {
  * @param {CliOptions} options
  * @param {{ adapter: Adapter, parentAdapter?: Adapter,
  *   followUpAdapter?: Adapter, tool: { createClient: () => any },
- *   document: any, entries: ManifestEntry[],
+ *   document: ManifestDocument, entries: ManifestEntry[],
  *   saveManifest: (results: ActionResult[]) => Promise<void> }} context
  * @returns {Promise<ActionResult[]>}
  */

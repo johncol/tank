@@ -67,7 +67,7 @@ export async function checkParentIsSynced(client, { adapter, entry }) {
  *
  * @param {Adapter} adapter The child's adapter.
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {{ adapter: Adapter, entry: ManifestEntry }} parent
  * @param {string} childId
  * @param {"create" | "delete"} action Adds the child on create, removes it
@@ -128,7 +128,7 @@ export async function updateParentChildren(
  *
  * @param {Adapter} adapter The child's adapter.
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {{ adapter: Adapter, entry: ManifestEntry }} parent
  * @param {string} childId
  * @returns {Promise<ActionResult>} The parent's result.

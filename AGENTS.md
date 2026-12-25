@@ -23,10 +23,11 @@ a JSDoc type, unless TypeScript infers it (as in most callbacks).
   `ManifestEntry` in `shared/manifest.js` or `ActionResult` in
   `shared/actions/results.js`.
 - Use an explicit `any` only for data whose shape isn't known here: raw
-  Confluence and Datadog API JSON, the documents built from it, and the
-  client in the shared engine, which serves every tool.
-- Keep backticks paired in a JSDoc comment: after an unpaired one, TypeScript
-  ignores the tags.
+  Confluence and Datadog API JSON, and the client in the shared engine, which
+  serves every tool. The manifest document has a type, `ManifestDocument` in
+  `shared/manifest.js`.
+- Don't leave a triple backtick unpaired in a JSDoc comment: TypeScript
+  ignores the tags after it.
 - Tests (`__tests__`) aren't type-checked.
 
 ## Sync tool conventions

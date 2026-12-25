@@ -1,6 +1,7 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
  * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -52,7 +53,7 @@ async function findPushCheckProblem(adapter, context, { force }) {
  *
  * @param {Adapter} adapter
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {ManifestEntry} entry
  * @param {{ force?: boolean }} [options]
  * @returns {Promise<ActionResult[]>} The push result.

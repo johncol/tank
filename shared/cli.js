@@ -34,6 +34,7 @@ import {
  * the kind here.
  *
  * @typedef {import("./cli-arguments.js").KindDefinition} KindDefinition
+ * @typedef {import("./manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("./manifest.js").ManifestEntry} ManifestEntry
  * @typedef {import("./actions/results.js").ActionResult} ActionResult
  * @typedef {import("./summary.js").Summary} Summary
@@ -95,10 +96,11 @@ export async function loadToolManifest(rootDir) {
  *   browser. Defaults to the system's default browser.
  * @param {string} tool.rootDir The tool's folder, holding its manifest.
  *   Manifest paths are relative to it, so it's given to every adapter.
- * @param {() => Promise<{ document: any, entries: ManifestEntry[] }>}
- *   [tool.loadManifest] Defaults to loading the manifest in `rootDir`.
- * @param {(document: any) => Promise<void>} [tool.saveManifest] Defaults
- *   to saving the manifest in `rootDir`.
+ * @param {() => Promise<{ document: ManifestDocument,
+ *   entries: ManifestEntry[] }>} [tool.loadManifest] Defaults to loading the
+ *   manifest in `rootDir`.
+ * @param {(document: ManifestDocument) => Promise<void>}
+ *   [tool.saveManifest] Defaults to saving the manifest in `rootDir`.
  * @param {string[]} [tool.argv] Defaults to the process's arguments.
  * @param {() => boolean} [tool.readAutoCommit] Whether to commit the
  *   files a successful run changed (the project's TANK_AUTO_COMMIT). Read

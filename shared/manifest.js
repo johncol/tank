@@ -74,7 +74,7 @@ export function parseManifest(raw, manifestPath) {
  * relative to the tool's folder). Includes any entries added or changed
  * since the document was loaded.
  *
- * @param {any} document
+ * @param {ManifestDocument} document
  * @returns {ManifestEntry[]}
  */
 export function listManifestEntries(document) {
@@ -118,7 +118,7 @@ export function stringifyManifest(document) {
  * only quotes a new plain string when it judges quoting necessary to avoid
  * ambiguity with another YAML type).
  *
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {string} key
  * @param {Partial<Omit<ManifestEntry, "path">>} patch
  */
@@ -130,7 +130,7 @@ export function updateManifestEntry(document, key, patch) {
 
   // Manifests saved as a flow map (`{ ... }`) by older versions go back to
   // block style, one entry field per line.
-  if (document.contents.flow) {
+  if (isMap(document.contents) && document.contents.flow) {
     document.contents.flow = false;
 
     for (const item of document.contents.items) {

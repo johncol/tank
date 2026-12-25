@@ -189,7 +189,7 @@ async function createRemoteUnlessExists(adapter, client, id, content) {
  *
  * @param {Adapter} adapter
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {CreateTarget} target
  * @returns {Promise<ActionResult[]>} The create result, followed by the parent's
  *   result when there's a parent.

@@ -17,7 +17,7 @@ import { fetchOne } from "../../../shared/actions/action-fetch.js";
  * the same run.
  *
  * @param {import("../datadog-client.js").DatadogClient} client
- * @param {any} document
+ * @param {import("../../../shared/manifest.js").ManifestDocument} document
  * @param {{ tests?: { public_id: string }[] }} suite
  * @param {import("../../../shared/actions/adapter.js").Adapter<
  *   import("../datadog-client.js").DatadogClient>} testAdapter The synthetic

@@ -5,6 +5,7 @@
  * and place its files; every check, message, manifest write, and result comes
  * from the actions.
  *
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  * @typedef {import("./results.js").ActionResult} ActionResult
  *
@@ -68,16 +69,17 @@
  *   the raw remote object. Throws an error with status 404 when it doesn't
  *   exist.
  * @property {(remote: any) => RemoteDescription} describeRemote
- * @property {(context: { client: Client, document: any, id: string,
- *   remote: any, fileName?: string }) => string | Promise<string>}
+ * @property {(context: { client: Client, document: ManifestDocument,
+ *   id: string, remote: any, fileName?: string }) => string | Promise<string>}
  *   buildFetchPath Returns the manifest-relative path to fetch into.
  *   `fileName` is the validated file name without its suffix, when given. A
  *   path named from the title goes through `buildTitledPath`
  *   (shared/slug.js), which adds the ID when the slug is empty or its path
  *   is taken.
- * @property {(context: { client: Client, document: any, entry: ManifestEntry,
- *   remote: any }) => string | Promise<string>} [buildPullPath] Returns the
- *   path the entry belongs at now. Defaults to the entry's current path.
+ * @property {(context: { client: Client, document: ManifestDocument,
+ *   entry: ManifestEntry, remote: any }) => string | Promise<string>}
+ *   [buildPullPath] Returns the path the entry belongs at now. Defaults to
+ *   the entry's current path.
  * @property {(client: Client, entry: ManifestEntry, content: string,
  *   liveRemote: any) => Promise<any>} updateRemote Writes the local content
  *   to the remote and returns the full remote after the update.
@@ -116,16 +118,17 @@
  * @property {string} [followUpKind] The kind `afterFetch` and `afterPull`
  *   fetch into. runCli passes that kind's adapter to them as
  *   `followUpAdapter`. Required when either is declared.
- * @property {(client: Client, document: any, remote: any, options: {
- *   force: boolean, followUpAdapter: Adapter<Client> }) =>
+ * @property {(client: Client, document: ManifestDocument, remote: any,
+ *   options: { force: boolean, followUpAdapter: Adapter<Client> }) =>
  *   Promise<ActionResult[]>} [afterFetch] Fetches follow-up artifacts and
  *   returns their results.
- * @property {(client: Client, document: any, remote: any, options: {
- *   force: boolean, followUpAdapter: Adapter<Client> }) =>
+ * @property {(client: Client, document: ManifestDocument, remote: any,
+ *   options: { force: boolean, followUpAdapter: Adapter<Client> }) =>
  *   Promise<ActionResult[]>} [afterPull] Fetches follow-up artifacts and
  *   returns their results.
- * @property {(context: { client: Client, document: any, entry: ManifestEntry,
- *   remote: any }) => string | undefined | Promise<string | undefined>}
+ * @property {(context: { client: Client, document: ManifestDocument,
+ *   entry: ManifestEntry, remote: any }) => string | undefined |
+ *   Promise<string | undefined>}
  *   [deleteFollowUpMessage] A follow-up step to report after a delete.
  *   Called once every delete check has passed, but before the remote, the
  *   file, or the entry is deleted. `remote` is null when only untracking.

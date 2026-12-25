@@ -10,6 +10,7 @@ import { wrapText } from "./wrap-text.js";
 
 /**
  * @typedef {import("./actions/adapter.js").AdapterDefinition} AdapterDefinition
+ * @typedef {import("./actions/adapter.js").ParentRelation} ParentRelation
  * @typedef {import("./cli-arguments.js").KindDefinition} KindDefinition
  */
 
@@ -288,7 +289,8 @@ function describeParentFlag(parentFlag, kindDefinitions, kinds) {
   const parentKindFlags = formatFlags([
     ...new Set(
       childDefinitions.map(
-        ({ adapter }) => kinds[/** @type {any} */ (adapter.parent).kind]?.flag
+        ({ adapter }) =>
+          kinds[/** @type {ParentRelation} */ (adapter.parent).kind]?.flag
       )
     ),
   ]);

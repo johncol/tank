@@ -1,3 +1,5 @@
+/** @typedef {import("./manifest.js").ManifestDocument} ManifestDocument */
+
 import { isPathTracked } from "./manifest.js";
 
 /**
@@ -50,8 +52,8 @@ export function buildTitledPath({ title, id, buildPath, isPathTaken }) {
  * @param {string} extension e.g. ".md".
  * @param {(remote: any) => string} [getTitle] Where the remote keeps its
  *   title. Defaults to `title`.
- * @returns {(context: { document: any, id: string, remote: any,
- *   fileName?: string }) => string}
+ * @returns {(context: { document: ManifestDocument, id: string,
+ *   remote: any, fileName?: string }) => string}
  */
 export function createTitledFetchPath(
   folder,

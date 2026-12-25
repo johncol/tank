@@ -1,6 +1,7 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
  * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  *
  * @typedef {{ force?: boolean, followUpAdapter?: Adapter }} ForEachOptions
@@ -14,8 +15,8 @@ import { listManifestEntries } from "../manifest.js";
  *
  * @param {Adapter} adapter
  * @param {any} client
- * @param {any} document
- * @param {(adapter: Adapter, client: any, document: any,
+ * @param {ManifestDocument} document
+ * @param {(adapter: Adapter, client: any, document: ManifestDocument,
  *   entry: ManifestEntry, options: ForEachOptions) =>
  *   Promise<ActionResult[]>} actionOne
  * @param {ForEachOptions} [options] Passed to `actionOne`.

@@ -63,7 +63,7 @@ async function findMoveProblem(adapter, document, { targetPath, force }) {
  * them when the artifact belongs at another path now.
  *
  * @param {Adapter} adapter
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {ManifestEntry} entry
  * @param {{ targetPath: string, localContent: string | null,
  *   description: RemoteDescription }} change
@@ -123,7 +123,7 @@ async function applyRemote(
  *
  * @param {Adapter} adapter
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {ManifestEntry} entry
  * @param {{ force?: boolean, followUpAdapter?: Adapter }} [options]
  *   `followUpAdapter` is the adapter of `adapter.followUpKind`, passed on

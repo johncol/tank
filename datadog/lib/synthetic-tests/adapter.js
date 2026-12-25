@@ -21,7 +21,7 @@ function getTestId(test) {
 
 /**
  * @param {import("../datadog-client.js").DatadogClient} client
- * @param {any} document
+ * @param {import("../../../shared/manifest.js").ManifestDocument} document
  * @param {string} testId
  * @returns {Promise<string>} The folder the test belongs in.
  */

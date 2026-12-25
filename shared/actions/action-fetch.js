@@ -49,7 +49,7 @@ async function findFetchPathProblem(
  *
  * @param {Adapter} adapter
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {string} id
  * @param {{ force?: boolean, fileName?: string,
  *   followUpAdapter?: Adapter }} [options] `followUpAdapter` is the adapter

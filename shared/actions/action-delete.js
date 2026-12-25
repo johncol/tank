@@ -1,6 +1,7 @@
 /**
  * @typedef {import("./adapter.js").Adapter} Adapter
  * @typedef {import("./results.js").ActionResult} ActionResult
+ * @typedef {import("../manifest.js").ManifestDocument} ManifestDocument
  * @typedef {import("../manifest.js").ManifestEntry} ManifestEntry
  */
 
@@ -57,7 +58,7 @@ function findRemoteProblem(adapter, entry, liveRemote) {
  *
  * @param {Adapter} adapter The child's adapter.
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {{ adapter: Adapter, entry: ManifestEntry }[]} parents
  * @param {string} childId
  * @returns {Promise<{ parentResults: ActionResult[], failure: string | null }>}
@@ -121,7 +122,7 @@ async function deleteRemoteArtifact(adapter, client, id, parentResults) {
  *
  * @param {Adapter} adapter
  * @param {any} client
- * @param {any} document
+ * @param {ManifestDocument} document
  * @param {ManifestEntry} entry
  * @param {{ force?: boolean, parentAdapter?: Adapter }} [options]
  *   `parentAdapter` is the adapter of `adapter.parent`'s kind. Without it,
