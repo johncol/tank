@@ -92,7 +92,6 @@ export function parseCliArguments(argv, kinds) {
   const passedParentFlags = parentFlags.filter(
     (parentFlag) => values[parentFlag] !== undefined
   );
-  const assignsId = action === "create" && Boolean(adapter.assignsIdOnCreate);
 
   assertNoBlankValues(values, [
     "id",
@@ -101,38 +100,17 @@ export function parseCliArguments(argv, kinds) {
     "commit-message",
     ...parentFlags,
   ]);
-
-  if (!adapter.actions.includes(action)) {
-    throw new UsageError(
-      `--${action} isn't supported with --${kindFlag}. Supported actions: ${formatFlags(adapter.actions)}.`
-    );
-  }
-
-  if (id !== undefined && name !== undefined) {
-    throw new UsageError("Pass either --id or --name, not both.");
-  }
-
-  if (fileName !== undefined && !assignsId) {
-    assertFileNameAccepted({ action, adapter, kindFlag });
-  }
-
-  assertParentFlagsAccepted(passedParentFlags, { action, adapter });
-
-  if (force && (action === "create" || action === "open")) {
-    throw new UsageError(`--force isn't accepted with --${action}.`);
-  }
-
-  if (commitMessage !== undefined && action === "open") {
-    throw new UsageError(
-      "--commit-message isn't accepted with --open, which changes nothing."
-    );
-  }
-
-  if (assignsId) {
-    assertAssignedIdArguments({ adapter, kindFlag, id, name, fileName });
-  } else {
-    assertSelectorAccepted({ action, adapter, id, name });
-  }
+  assertArgumentsAccepted({
+    action,
+    adapter,
+    kindFlag,
+    id,
+    name,
+    fileName,
+    passedParentFlags,
+    force,
+    commitMessage,
+  });
 
   const parentName =
     passedParentFlags.length === 1
@@ -149,6 +127,64 @@ export function parseCliArguments(argv, kinds) {
     force,
     commitMessage,
   };
+}
+
+/** Checks the flags against the action and the kind. Their order decides
+ * which error a command line with several mistakes gets. */
+function assertArgumentsAccepted({
+  action,
+  adapter,
+  kindFlag,
+  id,
+  name,
+  fileName,
+  passedParentFlags,
+  force,
+  commitMessage,
+}) {
+  const assignsId = action === "create" && Boolean(adapter.assignsIdOnCreate);
+
+  assertActionSupported({ action, adapter, kindFlag });
+
+  if (id !== undefined && name !== undefined) {
+    throw new UsageError("Pass either --id or --name, not both.");
+  }
+
+  if (fileName !== undefined && !assignsId) {
+    assertFileNameAccepted({ action, adapter, kindFlag });
+  }
+
+  assertParentFlagsAccepted(passedParentFlags, { action, adapter });
+  assertForceAccepted({ action, force });
+  assertCommitMessageAccepted({ action, commitMessage });
+
+  if (assignsId) {
+    assertAssignedIdArguments({ adapter, kindFlag, id, name, fileName });
+  } else {
+    assertSelectorAccepted({ action, adapter, id, name });
+  }
+}
+
+function assertActionSupported({ action, adapter, kindFlag }) {
+  if (!adapter.actions.includes(action)) {
+    throw new UsageError(
+      `--${action} isn't supported with --${kindFlag}. Supported actions: ${formatFlags(adapter.actions)}.`
+    );
+  }
+}
+
+function assertForceAccepted({ action, force }) {
+  if (force && (action === "create" || action === "open")) {
+    throw new UsageError(`--force isn't accepted with --${action}.`);
+  }
+}
+
+function assertCommitMessageAccepted({ action, commitMessage }) {
+  if (commitMessage !== undefined && action === "open") {
+    throw new UsageError(
+      "--commit-message isn't accepted with --open, which changes nothing."
+    );
+  }
 }
 
 /** Builds `parseArgs` options for every flag the tool's kinds accept. */
