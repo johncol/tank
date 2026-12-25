@@ -26,12 +26,6 @@ export const READ_ONLY_TEST_FIELDS = [
   "monitor_id",
 ];
 
-/** Lists the read-only fields a test definition has, e.g. when it was
- * copied from another test's API response. */
-export function findReadOnlyTestFields(test) {
-  return READ_ONLY_TEST_FIELDS.filter((field) => field in test);
-}
-
 /**
  * Decides which folder a test belongs in, from the suites Datadog says it
  * belongs to:

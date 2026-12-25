@@ -18,9 +18,3 @@ export const READ_ONLY_MONITOR_FIELDS = [
   "state",
   "matching_downtimes",
 ];
-
-/** Lists the read-only fields a monitor definition has, e.g. when it was
- * copied from another monitor's API response. */
-export function findReadOnlyMonitorFields(monitor) {
-  return READ_ONLY_MONITOR_FIELDS.filter((field) => field in monitor);
-}

@@ -1,13 +1,15 @@
 import { formatJson, omitFields } from "../../../shared/json.js";
-import {
-  READ_ONLY_DASHBOARD_FIELDS,
-  findReadOnlyDashboardFields,
-} from "./dashboard.js";
+import { assertNoReadOnlyFields, findIdByField } from "../create-checks.js";
+import { READ_ONLY_DASHBOARD_FIELDS } from "./dashboard.js";
 import { createTitledFetchPath } from "../../../shared/slug.js";
 import { buildDatadogWebUrl } from "../web-url.js";
 
 const DASHBOARDS_PATH = "synced/dashboards";
 const DASHBOARD_FILE_EXTENSION = ".json";
+
+function getDashboardId(dashboard) {
+  return dashboard.id;
+}
 
 /**
  * Plugs Datadog dashboards into the shared action engine
@@ -69,22 +71,19 @@ export const dashboardAdapter = {
   // retried after a timeout).
   async findRemoteIdByContent(client, content) {
     const { title } = JSON.parse(content);
-    const sameTitledDashboard = (await client.listDashboards()).find(
-      (dashboard) => dashboard.title === title
-    );
 
-    return sameTitledDashboard?.id ?? null;
+    return findIdByField(
+      await client.listDashboards(),
+      "title",
+      title,
+      getDashboardId
+    );
   },
 
   async createRemote(client, _id, content) {
     const dashboard = JSON.parse(content);
-    const readOnlyFields = findReadOnlyDashboardFields(dashboard);
 
-    if (readOnlyFields.length > 0) {
-      throw new Error(
-        `Remove ${readOnlyFields.join(", ")} from the file: Datadog sets them.`
-      );
-    }
+    assertNoReadOnlyFields(dashboard, READ_ONLY_DASHBOARD_FIELDS);
 
     const createdDashboard = await client.createDashboard(dashboard);
 
@@ -92,9 +91,7 @@ export const dashboardAdapter = {
     return client.getDashboard(createdDashboard.id);
   },
 
-  getCreatedId(dashboard) {
-    return dashboard.id;
-  },
+  getCreatedId: getDashboardId,
 
   async deleteRemote(client, id) {
     await client.deleteDashboard(id);

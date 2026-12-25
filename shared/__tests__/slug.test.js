@@ -97,6 +97,23 @@ test("buildTitledPath names the path from the ID when the title has no slug", ()
   assert.equal(buildDashboardPath("日本語 ✓", []), "dashboards/abc-123.json");
 });
 
+test("createTitledFetchPath takes the title from where the getter says", () => {
+  const buildFetchPath = createTitledFetchPath(
+    "synced",
+    ".json",
+    (remote) => remote.name
+  );
+
+  assert.equal(
+    buildFetchPath({
+      document: parseDocument(""),
+      id: "1",
+      remote: { name: "High Errors" },
+    }),
+    "synced/high-errors.json"
+  );
+});
+
 test("createTitledFetchPath names the file from --name, else from the title, adding the ID when the path is taken", () => {
   const buildFetchPath = createTitledFetchPath("synced", ".md");
   const document = parseDocument('synced/home.md:\n  id: "1"\n');

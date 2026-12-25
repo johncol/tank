@@ -4,15 +4,19 @@ import {
   isPathTracked,
 } from "../../../shared/manifest.js";
 import { formatJson, omitFields } from "../../../shared/json.js";
+import { assertNoReadOnlyFields, findIdByField } from "../create-checks.js";
 import {
   READ_ONLY_TEST_FIELDS,
-  findReadOnlyTestFields,
   resolveTestFolder,
   NO_SUITE_FOLDER,
 } from "./synthetic-test.js";
 import { READ_ONLY_SUITE_FIELDS } from "../synthetic-suites/synthetic-suite.js";
 import { buildTitledPath } from "../../../shared/slug.js";
 import { buildDatadogWebUrl } from "../web-url.js";
+
+function getTestId(test) {
+  return test.public_id;
+}
 
 async function findTestFolder(client, document, testId) {
   const parentSuites = await client.getSyntheticTestParentSuites(testId);
@@ -106,22 +110,19 @@ export const syntheticTestAdapter = {
   // timeout).
   async findRemoteIdByContent(client, content) {
     const { name } = JSON.parse(content);
-    const sameNamedTest = (await client.listSyntheticTests()).find(
-      (test) => test.name === name
-    );
 
-    return sameNamedTest?.public_id ?? null;
+    return findIdByField(
+      await client.listSyntheticTests(),
+      "name",
+      name,
+      getTestId
+    );
   },
 
   async createRemote(client, _id, content) {
     const test = JSON.parse(content);
-    const readOnlyFields = findReadOnlyTestFields(test);
 
-    if (readOnlyFields.length > 0) {
-      throw new Error(
-        `Remove ${readOnlyFields.join(", ")} from the file: Datadog sets them.`
-      );
-    }
+    assertNoReadOnlyFields(test, READ_ONLY_TEST_FIELDS);
 
     const createdTest = await client.createSyntheticTest(test);
 
@@ -129,9 +130,7 @@ export const syntheticTestAdapter = {
     return client.getSyntheticTest(createdTest.public_id);
   },
 
-  getCreatedId(test) {
-    return test.public_id;
-  },
+  getCreatedId: getTestId,
 
   parent: {
     flag: "suite",

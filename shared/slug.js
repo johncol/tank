@@ -47,10 +47,16 @@ export function buildTitledPath({ title, id, buildPath, isPathTaken }) {
  *
  * @param {string} folder The manifest-relative folder, e.g. "synced".
  * @param {string} extension e.g. ".md".
- * @returns {(context: { document: any, id: string, remote: { title: string },
+ * @param {(remote: any) => string} [getTitle] Where the remote keeps its
+ *   title. Defaults to `title`.
+ * @returns {(context: { document: any, id: string, remote: any,
  *   fileName?: string }) => string}
  */
-export function createTitledFetchPath(folder, extension) {
+export function createTitledFetchPath(
+  folder,
+  extension,
+  getTitle = (remote) => remote.title
+) {
   const buildPath = (name) => `${folder}/${name}${extension}`;
 
   return ({ document, id, remote, fileName }) => {
@@ -59,7 +65,7 @@ export function createTitledFetchPath(folder, extension) {
     }
 
     return buildTitledPath({
-      title: remote.title,
+      title: getTitle(remote),
       id,
       buildPath,
       isPathTaken: (artifactPath) => isPathTracked(document, artifactPath),

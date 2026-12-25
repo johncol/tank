@@ -1,16 +1,19 @@
 import { formatJson, omitFields } from "../../../shared/json.js";
-import { isPathTracked } from "../../../shared/manifest.js";
-import { buildTitledPath } from "../../../shared/slug.js";
-import {
-  READ_ONLY_MONITOR_FIELDS,
-  findReadOnlyMonitorFields,
-} from "./monitor.js";
+import { createTitledFetchPath } from "../../../shared/slug.js";
+import { assertNoReadOnlyFields, findIdByField } from "../create-checks.js";
+import { READ_ONLY_MONITOR_FIELDS } from "./monitor.js";
 import { buildDatadogWebUrl } from "../web-url.js";
 
 const MONITORS_PATH = "synced/monitors";
 
 function buildMonitorPath(fileName) {
   return `${MONITORS_PATH}/${fileName}.json`;
+}
+
+// Datadog's monitor IDs are numbers, but --id gives them to fetch as text,
+// so created entries keep them as text too.
+function getMonitorId(monitor) {
+  return String(monitor.id);
 }
 
 /**
@@ -54,18 +57,11 @@ export const monitorAdapter = {
     };
   },
 
-  buildFetchPath({ document, id, remote, fileName }) {
-    if (fileName !== undefined) {
-      return buildMonitorPath(fileName);
-    }
-
-    return buildTitledPath({
-      title: remote.name,
-      id,
-      buildPath: buildMonitorPath,
-      isPathTaken: (artifactPath) => isPathTracked(document, artifactPath),
-    });
-  },
+  buildFetchPath: createTitledFetchPath(
+    MONITORS_PATH,
+    ".json",
+    (monitor) => monitor.name
+  ),
 
   async updateRemote(client, entry, content) {
     return client.updateMonitor(entry.id, JSON.parse(content));
@@ -81,22 +77,19 @@ export const monitorAdapter = {
   // only an exact match counts.
   async findRemoteIdByContent(client, content) {
     const { name } = JSON.parse(content);
-    const sameNamedMonitor = (await client.listMonitorsByName(name)).find(
-      (monitor) => monitor.name === name
-    );
 
-    return sameNamedMonitor ? String(sameNamedMonitor.id) : null;
+    return findIdByField(
+      await client.listMonitorsByName(name),
+      "name",
+      name,
+      getMonitorId
+    );
   },
 
   async createRemote(client, _id, content) {
     const monitor = JSON.parse(content);
-    const readOnlyFields = findReadOnlyMonitorFields(monitor);
 
-    if (readOnlyFields.length > 0) {
-      throw new Error(
-        `Remove ${readOnlyFields.join(", ")} from the file: Datadog sets them.`
-      );
-    }
+    assertNoReadOnlyFields(monitor, READ_ONLY_MONITOR_FIELDS);
 
     const createdMonitor = await client.createMonitor(monitor);
 
@@ -105,11 +98,7 @@ export const monitorAdapter = {
     return client.getMonitor(createdMonitor.id);
   },
 
-  // Datadog's monitor IDs are numbers, but --id gives them to fetch as text,
-  // so created entries keep them as text too.
-  getCreatedId(monitor) {
-    return String(monitor.id);
-  },
+  getCreatedId: getMonitorId,
 
   async deleteRemote(client, id) {
     await client.deleteMonitor(id);
