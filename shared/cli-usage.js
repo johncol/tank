@@ -29,87 +29,115 @@ const USAGE_DESCRIPTION_COLUMN = 24;
  */
 export function buildUsage({ command, kinds }) {
   const kindDefinitions = Object.values(kinds);
-  const adapters = kindDefinitions.map(({ adapter }) => adapter);
-  const isSingleKind = kindDefinitions.length === 1;
   const supportedActions = ACTIONS.filter((action) =>
-    adapters.some((adapter) => adapter.actions.includes(action))
+    kindDefinitions.some(({ adapter }) => adapter.actions.includes(action))
   );
-  const flagsOfKinds = (predicate) =>
-    formatFlags(
-      kindDefinitions
-        .filter(({ adapter }) => predicate(adapter))
-        .map(({ flag }) => flag)
-    );
-  const fetchFileNameFlags = flagsOfKinds(
-    (adapter) => adapter.allowsFileName && adapter.actions.includes("fetch")
-  );
-  const createFileNameFlags = flagsOfKinds(
-    (adapter) =>
-      Boolean(adapter.assignsIdOnCreate) && adapter.actions.includes("create")
-  );
-  const createIdFlags = flagsOfKinds(
-    (adapter) =>
-      !adapter.assignsIdOnCreate && adapter.actions.includes("create")
-  );
-  const parentFlags = listParentFlags(kindDefinitions);
-  const takesFileName = fetchFileNameFlags !== "" || createFileNameFlags !== "";
+  const fileNameFlags = {
+    fetch: formatKindFlags(
+      kindDefinitions,
+      (adapter) => adapter.allowsFileName && adapter.actions.includes("fetch")
+    ),
+    create: formatKindFlags(
+      kindDefinitions,
+      (adapter) =>
+        Boolean(adapter.assignsIdOnCreate) && adapter.actions.includes("create")
+    ),
+  };
+  const footerLines = buildFooterLines(supportedActions);
 
-  const synopsis = [
+  return [
+    buildSynopsis(command, kindDefinitions, fileNameFlags),
+    buildKindSection(kinds),
+    `Action (exactly one): ${formatFlags(supportedActions)}`,
+    buildFlagLines(kinds, supportedActions, fileNameFlags).join("\n"),
+    ...(footerLines.length > 0 ? [footerLines.join("\n")] : []),
+  ].join("\n\n");
+}
+
+/**
+ * The flags of the kinds whose adapter matches, e.g. "--dashboards,
+ * --monitors".
+ * @param {KindDefinition[]} kindDefinitions
+ * @param {(adapter: AdapterDefinition) => boolean | undefined} predicate
+ * @returns {string} Empty when no kind matches.
+ */
+function formatKindFlags(kindDefinitions, predicate) {
+  return formatFlags(
+    kindDefinitions
+      .filter(({ adapter }) => predicate(adapter))
+      .map(({ flag }) => flag)
+  );
+}
+
+/**
+ * Builds the usage text's first line.
+ * @param {string} command
+ * @param {KindDefinition[]} kindDefinitions
+ * @param {{ fetch: string, create: string }} fileNameFlags The kind flags
+ *   that take --file-name, per action.
+ * @returns {string}
+ */
+function buildSynopsis(command, kindDefinitions, fileNameFlags) {
+  const takesFileName =
+    fileNameFlags.fetch !== "" || fileNameFlags.create !== "";
+
+  return [
     `Usage: ${command}`,
-    isSingleKind ? `[--${kindDefinitions[0].flag}]` : "<kind>",
+    kindDefinitions.length === 1 ? `[--${kindDefinitions[0].flag}]` : "<kind>",
     "<action> [--id=<id> | --name=<name>]",
     ...(takesFileName ? ["[--file-name=<kebab-case-name>]"] : []),
-    ...parentFlags.map((parentFlag) => `[--${parentFlag}=<name>]`),
+    ...listParentFlags(kindDefinitions).map(
+      (parentFlag) => `[--${parentFlag}=<name>]`
+    ),
     "[--force]",
     "[--commit-message=<message>]",
   ].join(" ");
+}
 
-  const kindHeading = isSingleKind
-    ? "Kind (optional, since it's the only one; a short flag goes first):"
-    : "Kind (exactly one; a short flag goes first):";
-  const kindLines = kindDefinitions.map(({ flag, shortFlag, adapter }) =>
+/**
+ * Builds the list of kind flags, each with its description.
+ * @param {Object<string, KindDefinition>} kinds
+ * @returns {string}
+ */
+function buildKindSection(kinds) {
+  const kindDefinitions = Object.values(kinds);
+  const heading =
+    kindDefinitions.length === 1
+      ? "Kind (optional, since it's the only one; a short flag goes first):"
+      : "Kind (exactly one; a short flag goes first):";
+  const lines = kindDefinitions.map(({ flag, shortFlag, adapter }) =>
     formatUsageOption(
       shortFlag ? `--${flag}, -${shortFlag}` : `--${flag}`,
       describeKind(adapter, kinds)
     )
   );
 
-  const idRequirements = ["Required with --fetch"];
+  return [heading, ...lines].join("\n");
+}
 
-  if (createIdFlags !== "") {
-    idRequirements.push(`with ${createIdFlags} --create`);
-  }
-
+/**
+ * Builds the descriptions of the flags that aren't kinds or actions.
+ * @param {Object<string, KindDefinition>} kinds
+ * @param {string[]} supportedActions
+ * @param {{ fetch: string, create: string }} fileNameFlags
+ * @returns {string[]}
+ */
+function buildFlagLines(kinds, supportedActions, fileNameFlags) {
+  const kindDefinitions = Object.values(kinds);
   const nameActions = supportedActions.filter(
     (action) => !ACTIONS_NEEDING_ID.includes(action)
   );
-  const fileNameUses = [];
+  const fileNameDescription = describeFileNameFlag(fileNameFlags);
 
-  if (fetchFileNameFlags !== "") {
-    fileNameUses.push(
-      `on --fetch, with ${fetchFileNameFlags} (instead of the title)`
-    );
-  }
-
-  if (createFileNameFlags !== "") {
-    fileNameUses.push(`on --create, required with ${createFileNameFlags}`);
-  }
-
-  const flagLines = [
-    formatUsageOption("--id=<id>", [
-      `The remote ID. ${idRequirements.join(", and ")}.`,
-    ]),
+  return [
+    formatUsageOption("--id=<id>", [describeIdFlag(kindDefinitions)]),
     formatUsageOption("--name=<name>", [
       `Selects a tracked artifact by its file name, with or without its extension. Only with ${formatFlags(nameActions)}.`,
     ]),
-    ...(takesFileName
-      ? [
-          formatUsageOption("--file-name=<name>", [
-            `Names the new file, with or without its extension: ${fileNameUses.join("; ")}.`,
-          ]),
-        ]
+    ...(fileNameDescription
+      ? [formatUsageOption("--file-name=<name>", [fileNameDescription])]
       : []),
-    ...parentFlags.map((parentFlag) =>
+    ...listParentFlags(kindDefinitions).map((parentFlag) =>
       formatUsageOption(
         `--${parentFlag}=<name>`,
         describeParentFlag(parentFlag, kindDefinitions, kinds)
@@ -120,8 +148,58 @@ export function buildUsage({ command, kinds }) {
       describeCommitMessageFlag(supportedActions),
     ]),
   ];
+}
 
-  const footerLines = [];
+/**
+ * Describes --id in the usage text.
+ * @param {KindDefinition[]} kindDefinitions
+ * @returns {string}
+ */
+function describeIdFlag(kindDefinitions) {
+  const createIdFlags = formatKindFlags(
+    kindDefinitions,
+    (adapter) =>
+      !adapter.assignsIdOnCreate && adapter.actions.includes("create")
+  );
+  const requirements = ["Required with --fetch"];
+
+  if (createIdFlags !== "") {
+    requirements.push(`with ${createIdFlags} --create`);
+  }
+
+  return `The remote ID. ${requirements.join(", and ")}.`;
+}
+
+/**
+ * Describes --file-name in the usage text.
+ * @param {{ fetch: string, create: string }} fileNameFlags
+ * @returns {string | undefined} Undefined when no kind takes the flag.
+ */
+function describeFileNameFlag(fileNameFlags) {
+  const uses = [];
+
+  if (fileNameFlags.fetch !== "") {
+    uses.push(`on --fetch, with ${fileNameFlags.fetch} (instead of the title)`);
+  }
+
+  if (fileNameFlags.create !== "") {
+    uses.push(`on --create, required with ${fileNameFlags.create}`);
+  }
+
+  if (uses.length === 0) {
+    return undefined;
+  }
+
+  return `Names the new file, with or without its extension: ${uses.join("; ")}.`;
+}
+
+/**
+ * Builds the closing notes on which actions need a selector.
+ * @param {string[]} supportedActions
+ * @returns {string[]}
+ */
+function buildFooterLines(supportedActions) {
+  const lines = [];
   const allEntriesActions = supportedActions.filter((action) =>
     ACTIONS_ALLOWING_ALL_ENTRIES.includes(action)
   );
@@ -129,7 +207,7 @@ export function buildUsage({ command, kinds }) {
   if (allEntriesActions.length > 0) {
     const verb = allEntriesActions.length > 1 ? "run" : "runs";
 
-    footerLines.push(
+    lines.push(
       `${formatActionFlags(allEntriesActions)} without --id or --name ${verb} on every tracked artifact of the kind.`
     );
   }
@@ -141,18 +219,12 @@ export function buildUsage({ command, kinds }) {
   if (oneArtifactActions.length > 0) {
     const verb = oneArtifactActions.length > 1 ? "need" : "needs";
 
-    footerLines.push(
+    lines.push(
       `${formatActionFlags(oneArtifactActions)} always ${verb} --id or --name.`
     );
   }
 
-  return [
-    synopsis,
-    [kindHeading, ...kindLines].join("\n"),
-    `Action (exactly one): ${formatFlags(supportedActions)}`,
-    flagLines.join("\n"),
-    ...(footerLines.length > 0 ? [footerLines.join("\n")] : []),
-  ].join("\n\n");
+  return lines;
 }
 
 /**
