@@ -61,27 +61,8 @@ export class UsageError extends Error {
  */
 export function parseCliArguments(argv, kinds) {
   const kindDefinitions = Object.values(kinds);
-  const options = {
-    id: { type: "string" },
-    name: { type: "string" },
-    "file-name": { type: "string" },
-    force: { type: "boolean", default: false },
-    "commit-message": { type: "string" },
-  };
-
-  for (const action of ACTIONS) {
-    options[action] = { type: "boolean", default: false };
-  }
-
-  for (const { flag } of kindDefinitions) {
-    options[flag] = { type: "boolean", default: false };
-  }
-
   const parentFlags = listParentFlags(kindDefinitions);
-
-  for (const parentFlag of parentFlags) {
-    options[parentFlag] = { type: "string" };
-  }
+  const options = buildArgumentOptions(kindDefinitions, parentFlags);
 
   let values;
 
@@ -100,15 +81,7 @@ export function parseCliArguments(argv, kinds) {
   const kindFlag = kindDefinitions.find(
     (definition) => definition.adapter === adapter
   )?.flag;
-  const selectedActions = ACTIONS.filter((action) => values[action]);
-
-  if (selectedActions.length !== 1) {
-    throw new UsageError(
-      `Pass exactly one action flag (${formatFlags(adapter.actions)}).`
-    );
-  }
-
-  const [action] = selectedActions;
+  const action = selectAction(values, adapter);
   const id = /** @type {string | undefined} */ (values.id);
   const name = /** @type {string | undefined} */ (values.name);
   const fileName = /** @type {string | undefined} */ (values["file-name"]);
@@ -121,19 +94,13 @@ export function parseCliArguments(argv, kinds) {
   );
   const assignsId = action === "create" && Boolean(adapter.assignsIdOnCreate);
 
-  for (const flagName of [
+  assertNoBlankValues(values, [
     "id",
     "name",
     "file-name",
     "commit-message",
     ...parentFlags,
-  ]) {
-    const value = values[flagName];
-
-    if (value !== undefined && String(value).trim() === "") {
-      throw new UsageError(`--${flagName} needs a value.`);
-    }
-  }
+  ]);
 
   if (!adapter.actions.includes(action)) {
     throw new UsageError(
@@ -146,32 +113,10 @@ export function parseCliArguments(argv, kinds) {
   }
 
   if (fileName !== undefined && !assignsId) {
-    if (action !== "fetch" && action !== "create") {
-      throw new UsageError(
-        "--file-name is only accepted with --fetch and --create."
-      );
-    }
-
-    if (action === "create") {
-      throw new UsageError(
-        `--file-name isn't accepted with --${kindFlag} --create: the file name comes from --id.`
-      );
-    }
-
-    if (!adapter.allowsFileName) {
-      throw new UsageError(
-        `--file-name isn't supported with --${kindFlag}: its file name isn't derived from the title.`
-      );
-    }
+    assertFileNameAccepted({ action, adapter, kindFlag });
   }
 
-  for (const parentFlag of passedParentFlags) {
-    if (action !== "create" || adapter.parent?.flag !== parentFlag) {
-      throw new UsageError(
-        `--${parentFlag} is only accepted with --create, for kinds created inside a ${parentFlag}.`
-      );
-    }
-  }
+  assertParentFlagsAccepted(passedParentFlags, { action, adapter });
 
   if (force && (action === "create" || action === "open")) {
     throw new UsageError(`--force isn't accepted with --${action}.`);
@@ -184,38 +129,9 @@ export function parseCliArguments(argv, kinds) {
   }
 
   if (assignsId) {
-    if (id !== undefined || name !== undefined) {
-      throw new UsageError(
-        `--${kindFlag} --create doesn't take --id or --name: ${adapter.systemName} assigns the ID. Pass --file-name.`
-      );
-    }
-
-    if (fileName === undefined) {
-      throw new UsageError(`--${kindFlag} --create requires --file-name.`);
-    }
-  } else if (ACTIONS_NEEDING_ID.includes(action)) {
-    if (name !== undefined) {
-      let message = `--name only selects a tracked artifact, so it isn't accepted with --${action}. Pass --id.`;
-
-      if (action === "fetch" && adapter.allowsFileName) {
-        message += " To name the new file, pass --file-name.";
-      }
-
-      throw new UsageError(message);
-    }
-
-    if (id === undefined) {
-      throw new UsageError(`--${action} requires --id.`);
-    }
-  }
-
-  if (
-    !ACTIONS_NEEDING_ID.includes(action) &&
-    !ACTIONS_ALLOWING_ALL_ENTRIES.includes(action) &&
-    id === undefined &&
-    name === undefined
-  ) {
-    throw new UsageError(`--${action} requires --id or --name.`);
+    assertAssignedIdArguments({ adapter, kindFlag, id, name, fileName });
+  } else {
+    assertSelectorAccepted({ action, adapter, id, name });
   }
 
   const parentName =
@@ -233,6 +149,126 @@ export function parseCliArguments(argv, kinds) {
     force,
     commitMessage,
   };
+}
+
+/** Builds `parseArgs` options for every flag the tool's kinds accept. */
+function buildArgumentOptions(kindDefinitions, parentFlags) {
+  const options = {
+    id: { type: "string" },
+    name: { type: "string" },
+    "file-name": { type: "string" },
+    force: { type: "boolean", default: false },
+    "commit-message": { type: "string" },
+  };
+
+  for (const action of ACTIONS) {
+    options[action] = { type: "boolean", default: false };
+  }
+
+  for (const { flag } of kindDefinitions) {
+    options[flag] = { type: "boolean", default: false };
+  }
+
+  for (const parentFlag of parentFlags) {
+    options[parentFlag] = { type: "string" };
+  }
+
+  return options;
+}
+
+/**
+ * Returns the only action flag passed.
+ * @returns {Action}
+ */
+function selectAction(values, adapter) {
+  const selectedActions = ACTIONS.filter((action) => values[action]);
+
+  if (selectedActions.length !== 1) {
+    throw new UsageError(
+      `Pass exactly one action flag (${formatFlags(adapter.actions)}).`
+    );
+  }
+
+  return selectedActions[0];
+}
+
+function assertNoBlankValues(values, flagNames) {
+  for (const flagName of flagNames) {
+    const value = values[flagName];
+
+    if (value !== undefined && String(value).trim() === "") {
+      throw new UsageError(`--${flagName} needs a value.`);
+    }
+  }
+}
+
+/** Checks `--file-name` outside a create whose ID the remote assigns. */
+function assertFileNameAccepted({ action, adapter, kindFlag }) {
+  if (action !== "fetch" && action !== "create") {
+    throw new UsageError(
+      "--file-name is only accepted with --fetch and --create."
+    );
+  }
+
+  if (action === "create") {
+    throw new UsageError(
+      `--file-name isn't accepted with --${kindFlag} --create: the file name comes from --id.`
+    );
+  }
+
+  if (!adapter.allowsFileName) {
+    throw new UsageError(
+      `--file-name isn't supported with --${kindFlag}: its file name isn't derived from the title.`
+    );
+  }
+}
+
+function assertParentFlagsAccepted(passedParentFlags, { action, adapter }) {
+  for (const parentFlag of passedParentFlags) {
+    if (action !== "create" || adapter.parent?.flag !== parentFlag) {
+      throw new UsageError(
+        `--${parentFlag} is only accepted with --create, for kinds created inside a ${parentFlag}.`
+      );
+    }
+  }
+}
+
+/** Checks a create whose ID the remote assigns. */
+function assertAssignedIdArguments({ adapter, kindFlag, id, name, fileName }) {
+  if (id !== undefined || name !== undefined) {
+    throw new UsageError(
+      `--${kindFlag} --create doesn't take --id or --name: ${adapter.systemName} assigns the ID. Pass --file-name.`
+    );
+  }
+
+  if (fileName === undefined) {
+    throw new UsageError(`--${kindFlag} --create requires --file-name.`);
+  }
+}
+
+/** Checks that `--id` or `--name` suits the action. */
+function assertSelectorAccepted({ action, adapter, id, name }) {
+  if (ACTIONS_NEEDING_ID.includes(action)) {
+    if (name !== undefined) {
+      let message = `--name only selects a tracked artifact, so it isn't accepted with --${action}. Pass --id.`;
+
+      if (action === "fetch" && adapter.allowsFileName) {
+        message += " To name the new file, pass --file-name.";
+      }
+
+      throw new UsageError(message);
+    }
+
+    if (id === undefined) {
+      throw new UsageError(`--${action} requires --id.`);
+    }
+  } else if (
+    !ACTIONS_ALLOWING_ALL_ENTRIES.includes(action) &&
+    id === undefined &&
+    name === undefined
+  ) {
+    throw new UsageError(`--${action} requires --id or --name.`);
+  }
 }
 
 /** Rewrites a kind's short flag, only when it's the first argument, to its
