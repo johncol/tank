@@ -106,7 +106,9 @@ const TEMP_BASE_DIR = path.join(
   `sync-action-contract-${process.pid}`
 );
 
-after(() => rm(TEMP_BASE_DIR, { recursive: true, force: true }));
+after(() => {
+  return rm(TEMP_BASE_DIR, { recursive: true, force: true });
+});
 
 export function assertWellFormed(results, kind) {
   assert.ok(Array.isArray(results), "an action must return an array");
@@ -122,7 +124,9 @@ export function assertWellFormed(results, kind) {
     );
 
     const keys = Object.keys(result);
-    const expectedOrder = RESULT_FIELDS.filter((field) => keys.includes(field));
+    const expectedOrder = RESULT_FIELDS.filter((field) => {
+      return keys.includes(field);
+    });
 
     assert.deepEqual(keys, expectedOrder, "result fields in contract order");
   }
@@ -138,9 +142,9 @@ export async function exists(filePath) {
 }
 
 export function findEntry(document, id) {
-  return listManifestEntries(document).find(
-    (entry) => String(entry.id) === String(id)
-  );
+  return listManifestEntries(document).find((entry) => {
+    return String(entry.id) === String(id);
+  });
 }
 
 export function open(adapter, entry, openUrl = async () => {}) {
@@ -221,9 +225,9 @@ export function describeContract(defineTests, fixtures = FIXTURES) {
         contract.document = parseDocument("{}");
       });
 
-      afterEach(() =>
-        rm(contract.adapter.rootDir, { recursive: true, force: true })
-      );
+      afterEach(() => {
+        return rm(contract.adapter.rootDir, { recursive: true, force: true });
+      });
 
       defineTests(contract);
     });
@@ -238,8 +242,14 @@ export function describeContract(defineTests, fixtures = FIXTURES) {
  */
 export function describeActionContract(action, defineTests) {
   describeContract(
-    (contract) => describe(action, () => defineTests(contract)),
-    FIXTURES.filter((fixture) => fixture.adapter.actions.includes(action))
+    (contract) => {
+      return describe(action, () => {
+        return defineTests(contract);
+      });
+    },
+    FIXTURES.filter((fixture) => {
+      return fixture.adapter.actions.includes(action);
+    })
   );
 }
 

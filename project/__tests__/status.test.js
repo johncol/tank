@@ -14,7 +14,9 @@ beforeEach(async () => {
   rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-status-"));
 });
 
-afterEach(() => rm(rootDir, { recursive: true, force: true }));
+afterEach(() => {
+  return rm(rootDir, { recursive: true, force: true });
+});
 
 async function writeProjectFile(relativePath, content) {
   const filePath = path.join(rootDir, relativePath);
@@ -31,7 +33,9 @@ function trackFile(artifactPath, id, content) {
 }
 
 function summarize(results) {
-  return results.map((result) => [result.path, result.status, result.state]);
+  return results.map((result) => {
+    return [result.path, result.status, result.state];
+  });
 }
 
 test("lists modified, missing, and untracked files, and leaves in-sync ones out", async () => {

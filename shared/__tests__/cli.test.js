@@ -51,7 +51,9 @@ describe("selectEntryByName", () => {
   });
 
   test("matches a synthetic suite by its folder name, with or without a trailing slash", () => {
-    const suiteEntries = entries.filter((entry) => entry.id === "s-1");
+    const suiteEntries = entries.filter((entry) => {
+      return entry.id === "s-1";
+    });
 
     assert.equal(
       selectEntryByName(syntheticSuiteAdapter, suiteEntries, "suite-a").entry
@@ -66,7 +68,9 @@ describe("selectEntryByName", () => {
   });
 
   test("fails when a synthetic test name matches more than one entry, listing their paths", () => {
-    const testEntries = entries.filter((entry) => entry.id.startsWith("t-"));
+    const testEntries = entries.filter((entry) => {
+      return entry.id.startsWith("t-");
+    });
     const selection = selectEntryByName(
       syntheticTestAdapter,
       testEntries,
@@ -113,14 +117,18 @@ describe("runCli", () => {
         command: "tank test",
         rootDir,
         argv: ["--dashboards", "--fetch", "--id=abc-123"],
-        createClient: () => ({
-          getDashboard: async (id) => ({
-            id,
-            title: "Home",
-            modified_at: "2026-01-01T00:00:00.000Z",
-            widgets: [],
-          }),
-        }),
+        createClient: () => {
+          return {
+            getDashboard: async (id) => {
+              return {
+                id,
+                title: "Home",
+                modified_at: "2026-01-01T00:00:00.000Z",
+                widgets: [],
+              };
+            },
+          };
+        },
       });
 
       assert.equal(summary.ok, true, summary.results[0]?.message);
@@ -139,7 +147,9 @@ describe("runCli", () => {
     silenceOutput();
     const rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-cli-test-"));
     const commitResult = { action: "commit", status: "success" };
-    const commitChanges = mock.fn(() => commitResult);
+    const commitChanges = mock.fn(() => {
+      return commitResult;
+    });
 
     try {
       await writeFile(path.join(rootDir, "sync-manifest.yaml"), "", "utf8");
@@ -154,15 +164,21 @@ describe("runCli", () => {
           "--id=abc-123",
           "--commit-message=Track home",
         ],
-        createClient: () => ({
-          getDashboard: async (id) => ({
-            id,
-            title: "Home",
-            modified_at: "2026-01-01T00:00:00.000Z",
-            widgets: [],
-          }),
-        }),
-        readAutoCommit: () => true,
+        createClient: () => {
+          return {
+            getDashboard: async (id) => {
+              return {
+                id,
+                title: "Home",
+                modified_at: "2026-01-01T00:00:00.000Z",
+                widgets: [],
+              };
+            },
+          };
+        },
+        readAutoCommit: () => {
+          return true;
+        },
         commitChanges,
       });
 
@@ -207,7 +223,9 @@ describe("runCli", () => {
       rootDir: MISSING_ROOT_DIR,
       argv: ["--dashboards", "--pull", "--name=unknown"],
       createClient,
-      loadManifest: async () => ({ document: null, entries: [] }),
+      loadManifest: async () => {
+        return { document: null, entries: [] };
+      },
       saveManifest,
     });
 
@@ -238,18 +256,22 @@ describe("runCli", () => {
         openUrl,
         argv: ["--dashboards", "--open", "--name=home"],
         createClient,
-        readAutoCommit: () => true,
+        readAutoCommit: () => {
+          return true;
+        },
         commitChanges,
-        loadManifest: async () => ({
-          document: null,
-          entries: [
-            {
-              path: "synced/dashboards/home.json",
-              kind: "dashboard",
-              id: "d-1",
-            },
-          ],
-        }),
+        loadManifest: async () => {
+          return {
+            document: null,
+            entries: [
+              {
+                path: "synced/dashboards/home.json",
+                kind: "dashboard",
+                id: "d-1",
+              },
+            ],
+          };
+        },
         saveManifest,
       });
       const url = "https://app.datadoghq.eu/dashboard/d-1";
@@ -281,7 +303,9 @@ describe("runCli", () => {
       openUrl,
       argv: ["--dashboards", "--open", "--id=unknown"],
       createClient: mock.fn(),
-      loadManifest: async () => ({ document: null, entries: [] }),
+      loadManifest: async () => {
+        return { document: null, entries: [] };
+      },
     });
 
     assert.equal(summary.ok, false);
@@ -304,7 +328,9 @@ describe("runCli", () => {
         "--suite=unknown",
       ],
       createClient,
-      loadManifest: async () => ({ document: null, entries: [] }),
+      loadManifest: async () => {
+        return { document: null, entries: [] };
+      },
       saveManifest: async () => {},
     });
 
@@ -324,11 +350,15 @@ describe("runCli", () => {
       command: "tank test",
       rootDir: MISSING_ROOT_DIR,
       argv: ["--dashboards", "--push"],
-      createClient: () => ({}),
-      loadManifest: async () => ({
-        document,
-        entries: listManifestEntries(document),
-      }),
+      createClient: () => {
+        return {};
+      },
+      loadManifest: async () => {
+        return {
+          document,
+          entries: listManifestEntries(document),
+        };
+      },
       saveManifest: async () => {
         throw new Error("Document with errors cannot be stringified");
       },
@@ -353,23 +383,29 @@ describe("runCli", () => {
         command: "tank test",
         rootDir,
         argv: ["--synthetic-suites", "--fetch", "--id=s-1"],
-        createClient: () => ({
-          getSyntheticSuite: async (id) => ({
-            public_id: id,
-            name: "Checkout",
-            tests: [{ public_id: "t-1" }],
-            modified_at: "2026-01-01T00:00:00.000Z",
-          }),
-          getSyntheticTest: async (id) => ({
-            public_id: id,
-            name: "Home page",
-            type: "api",
-            modified_at: "2026-01-01T00:00:00.000Z",
-          }),
-          getSyntheticTestParentSuites: async () => [
-            { public_id: "s-1", name: "Checkout" },
-          ],
-        }),
+        createClient: () => {
+          return {
+            getSyntheticSuite: async (id) => {
+              return {
+                public_id: id,
+                name: "Checkout",
+                tests: [{ public_id: "t-1" }],
+                modified_at: "2026-01-01T00:00:00.000Z",
+              };
+            },
+            getSyntheticTest: async (id) => {
+              return {
+                public_id: id,
+                name: "Home page",
+                type: "api",
+                modified_at: "2026-01-01T00:00:00.000Z",
+              };
+            },
+            getSyntheticTestParentSuites: async () => {
+              return [{ public_id: "s-1", name: "Checkout" }];
+            },
+          };
+        },
       });
 
       assert.equal(summary.ok, true, JSON.stringify(summary.results));
@@ -397,13 +433,19 @@ describe("runCli", () => {
         command: "tank test",
         rootDir,
         argv: ["--dashboards", "--pull"],
-        createClient: () => ({
-          getDashboard: async (id) => ({ id, title: id, modified_at: "new" }),
-        }),
-        loadManifest: async () => ({
-          document,
-          entries: listManifestEntries(document),
-        }),
+        createClient: () => {
+          return {
+            getDashboard: async (id) => {
+              return { id, title: id, modified_at: "new" };
+            },
+          };
+        },
+        loadManifest: async () => {
+          return {
+            document,
+            entries: listManifestEntries(document),
+          };
+        },
         saveManifest: async (savedDocument) => {
           savedManifests.push(
             listManifestEntries(parseDocument(String(savedDocument)))
@@ -411,9 +453,9 @@ describe("runCli", () => {
         },
       });
 
-      const versionsAfterFirstSave = savedManifests[0].map(
-        (entry) => entry.remoteVersion
-      );
+      const versionsAfterFirstSave = savedManifests[0].map((entry) => {
+        return entry.remoteVersion;
+      });
 
       assert.deepEqual(versionsAfterFirstSave, ["new", "old"]);
     } finally {
@@ -459,7 +501,9 @@ describe("runCli", () => {
       createClient: () => {
         throw new Error("Missing required environment variable(s)");
       },
-      loadManifest: async () => ({ document: null, entries: [] }),
+      loadManifest: async () => {
+        return { document: null, entries: [] };
+      },
       saveManifest: async () => {},
     });
 
@@ -490,46 +534,50 @@ describe("runCli --delete", () => {
       kindFlag: "--dashboards",
       kind: "dashboard",
       id: "abc-123",
-      createClient: (state) => ({
-        getDashboard: async (id) => {
-          if (state.deleted) {
-            throw Object.assign(new Error("Not found"), { status: 404 });
-          }
+      createClient: (state) => {
+        return {
+          getDashboard: async (id) => {
+            if (state.deleted) {
+              throw Object.assign(new Error("Not found"), { status: 404 });
+            }
 
-          return {
-            id,
-            title: "Cloudflare 5xx",
-            modified_at: "2026-01-01T00:00:00.000Z",
-            widgets: [],
-          };
-        },
-        deleteDashboard: async () => {
-          state.deleted = true;
-        },
-      }),
+            return {
+              id,
+              title: "Cloudflare 5xx",
+              modified_at: "2026-01-01T00:00:00.000Z",
+              widgets: [],
+            };
+          },
+          deleteDashboard: async () => {
+            state.deleted = true;
+          },
+        };
+      },
     },
     {
       tool: confluenceTool,
       kindFlag: "--pages",
       kind: "page",
       id: "123",
-      createClient: (state) => ({
-        getPage: async (id) => {
-          if (state.deleted) {
-            throw Object.assign(new Error("Not found"), { status: 404 });
-          }
+      createClient: (state) => {
+        return {
+          getPage: async (id) => {
+            if (state.deleted) {
+              throw Object.assign(new Error("Not found"), { status: 404 });
+            }
 
-          return {
-            id,
-            title: "Cloudflare 5xx",
-            version: { number: 1 },
-            body: { atlas_doc_format: { value: pageBody } },
-          };
-        },
-        deletePage: async () => {
-          state.deleted = true;
-        },
-      }),
+            return {
+              id,
+              title: "Cloudflare 5xx",
+              version: { number: 1 },
+              body: { atlas_doc_format: { value: pageBody } },
+            };
+          },
+          deletePage: async () => {
+            state.deleted = true;
+          },
+        };
+      },
     },
   ];
 
@@ -541,14 +589,17 @@ describe("runCli --delete", () => {
         const rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-delete-"));
         const manifestPath = path.join(rootDir, "sync-manifest.yaml");
         const state = { deleted: false };
-        const run = (...argv) =>
-          runCli({
+        const run = (...argv) => {
+          return runCli({
             kinds: tool.kinds,
             command: `tank ${tool.name}`,
             rootDir,
             argv: [kindFlag, ...argv],
-            createClient: () => createClient(state),
+            createClient: () => {
+              return createClient(state);
+            },
           });
+        };
 
         await writeFile(manifestPath, tool.manifestHeader, "utf8");
 
@@ -563,10 +614,11 @@ describe("runCli --delete", () => {
           assert.equal(fetched.status, "success", fetched.message);
         }
 
-        const trackedPaths = async () =>
-          Object.keys(
+        const trackedPaths = async () => {
+          return Object.keys(
             parseDocument(await readFile(manifestPath, "utf8")).toJS() ?? {}
           );
+        };
 
         return { rootDir, manifestPath, state, run, trackedPaths };
       }
@@ -576,9 +628,9 @@ describe("runCli --delete", () => {
           await setUp();
 
         try {
-          const [removePath] = (await trackedPaths()).filter((p) =>
-            p.includes("remove")
-          );
+          const [removePath] = (await trackedPaths()).filter((p) => {
+            return p.includes("remove");
+          });
           const summary = await run("--delete", "--name=remove");
 
           assert.equal(summary.ok, true, summary.results[0]?.message);
@@ -602,9 +654,9 @@ describe("runCli --delete", () => {
         const { rootDir, run, trackedPaths } = await setUp();
 
         try {
-          const [removePath] = (await trackedPaths()).filter((p) =>
-            p.includes("remove")
-          );
+          const [removePath] = (await trackedPaths()).filter((p) => {
+            return p.includes("remove");
+          });
           await rm(path.join(rootDir, removePath));
 
           const summary = await run("--delete", "--name=remove");

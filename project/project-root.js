@@ -28,13 +28,13 @@ export function assertProjectRoot(rootDir) {
     );
   }
 
-  const settingNames = listProjectSettings(TOOLS).map(
-    (setting) => setting.name
-  );
+  const settingNames = listProjectSettings(TOOLS).map((setting) => {
+    return setting.name;
+  });
   const projectEnvironment = readProjectEnvironment(rootDir);
-  const unknownNames = Object.keys(projectEnvironment).filter(
-    (name) => !settingNames.includes(name)
-  );
+  const unknownNames = Object.keys(projectEnvironment).filter((name) => {
+    return !settingNames.includes(name);
+  });
 
   if (unknownNames.length > 0) {
     throw new Error(

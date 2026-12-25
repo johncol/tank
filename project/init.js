@@ -70,7 +70,11 @@ export async function runInit(argv) {
     run: async (rootDir, results, settingValues) => {
       await initProject(rootDir, { results, settingValues });
 
-      if (results.every((result) => result.status !== "failed")) {
+      if (
+        results.every((result) => {
+          return result.status !== "failed";
+        })
+      ) {
         printBanner();
       }
     },
@@ -98,14 +102,15 @@ function formatSettingsUsage() {
     };
   });
   const flagColumnWidth = Math.max(
-    ...lines.map((line) => line.flagUsage.length)
+    ...lines.map((line) => {
+      return line.flagUsage.length;
+    })
   );
 
   return lines
-    .map(
-      (line) =>
-        `  ${line.flagUsage.padEnd(flagColumnWidth)}  ${line.description}`
-    )
+    .map((line) => {
+      return `  ${line.flagUsage.padEnd(flagColumnWidth)}  ${line.description}`;
+    })
     .join("\n");
 }
 
@@ -193,9 +198,9 @@ function toSettingValue(flag, value) {
  */
 function printBanner() {
   const useColor = process.stderr.isTTY && process.stderr.hasColors();
-  const lines = BANNER_LINES.map(({ text, color }) =>
-    useColor ? `${color}${text}${ANSI_RESET}` : text
-  );
+  const lines = BANNER_LINES.map(({ text, color }) => {
+    return useColor ? `${color}${text}${ANSI_RESET}` : text;
+  });
 
   console.error(`\n${lines.join("\n")}\n`);
 }
@@ -243,8 +248,9 @@ export async function initProject(
       rootDir,
       relativePath: ".gitignore",
       action: ACTION,
-      buildContent: (currentContent) =>
-        appendMissingLines(currentContent ?? "", GITIGNORE_LINES),
+      buildContent: (currentContent) => {
+        return appendMissingLines(currentContent ?? "", GITIGNORE_LINES);
+      },
     })
   );
 
@@ -256,14 +262,23 @@ export async function initProject(
       rootDir,
       relativePath: PROJECT_ENV_FILE_NAME,
       action: ACTION,
-      buildContent: () =>
-        appendMissingProjectSettings(PROJECT_ENV_HEADER, TOOLS, settingValues),
+      buildContent: () => {
+        return appendMissingProjectSettings(
+          PROJECT_ENV_HEADER,
+          TOOLS,
+          settingValues
+        );
+      },
     })
   );
 
   const writtenPaths = results
-    .filter((result) => result.status === "success" && result.path)
-    .map((result) => result.path);
+    .filter((result) => {
+      return result.status === "success" && result.path;
+    })
+    .map((result) => {
+      return result.path;
+    });
 
   results.push(commitFiles(rootDir, writtenPaths));
 
@@ -278,7 +293,9 @@ export async function initProject(
 function assertNotProject(rootDir) {
   const projectPaths = [
     PROJECT_ENV_FILE_NAME,
-    ...TOOLS.map((tool) => `${tool.name}/${MANIFEST_FILE_NAME}`),
+    ...TOOLS.map((tool) => {
+      return `${tool.name}/${MANIFEST_FILE_NAME}`;
+    }),
   ];
 
   for (const projectPath of projectPaths) {
@@ -297,7 +314,9 @@ function assertNotProject(rootDir) {
  * @returns {string} The content with each line it lacks appended.
  */
 function appendMissingLines(content, requiredLines) {
-  const existingLines = content.split("\n").map((line) => line.trim());
+  const existingLines = content.split("\n").map((line) => {
+    return line.trim();
+  });
   let updatedContent = content;
 
   for (const requiredLine of requiredLines) {

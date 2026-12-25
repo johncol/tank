@@ -25,10 +25,12 @@ const HELP_FLAGS = ["--help", "-h"];
  * @returns {Summary}
  */
 export function buildSummary(results, error) {
-  const failed = results.filter((result) => result.status === "failed").length;
-  const skipped = results.filter(
-    (result) => result.status === "skipped"
-  ).length;
+  const failed = results.filter((result) => {
+    return result.status === "failed";
+  }).length;
+  const skipped = results.filter((result) => {
+    return result.status === "skipped";
+  }).length;
 
   return {
     ok: error === undefined && failed === 0,
@@ -48,7 +50,9 @@ export function buildSummary(results, error) {
  * @returns {boolean}
  */
 export function isHelpRequest(argv) {
-  return argv.some((argument) => HELP_FLAGS.includes(argument));
+  return argv.some((argument) => {
+    return HELP_FLAGS.includes(argument);
+  });
 }
 
 /**

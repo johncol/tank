@@ -30,7 +30,9 @@ export async function runStatus(argv) {
   return runProjectCommand({
     argv,
     usage: USAGE,
-    run: (rootDir, results) => collectStatus(rootDir, { results }),
+    run: (rootDir, results) => {
+      return collectStatus(rootDir, { results });
+    },
   });
 }
 
@@ -171,13 +173,19 @@ async function listSyncedFiles(toolDir) {
   }
 
   return dirents
-    .filter((dirent) => dirent.isFile())
-    .map((dirent) =>
-      path.relative(toolDir, path.join(dirent.parentPath, dirent.name))
-    )
-    .filter((relativePath) =>
-      relativePath.split(path.sep).every((part) => !part.startsWith("."))
-    )
-    .map((relativePath) => relativePath.split(path.sep).join("/"))
+    .filter((dirent) => {
+      return dirent.isFile();
+    })
+    .map((dirent) => {
+      return path.relative(toolDir, path.join(dirent.parentPath, dirent.name));
+    })
+    .filter((relativePath) => {
+      return relativePath.split(path.sep).every((part) => {
+        return !part.startsWith(".");
+      });
+    })
+    .map((relativePath) => {
+      return relativePath.split(path.sep).join("/");
+    })
     .sort();
 }

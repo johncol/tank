@@ -27,7 +27,9 @@ function sortKeysDeep(value) {
     return Object.fromEntries(
       Object.keys(value)
         .sort()
-        .map((key) => [key, sortKeysDeep(value[key])])
+        .map((key) => {
+          return [key, sortKeysDeep(value[key])];
+        })
     );
   }
 

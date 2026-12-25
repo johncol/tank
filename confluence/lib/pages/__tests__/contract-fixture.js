@@ -81,9 +81,9 @@ export const pageContractFixture = {
           return updated;
         },
         async findPageIdByTitle(title) {
-          const sameTitledPage = [...pages.values()].find(
-            (page) => page.title === title
-          );
+          const sameTitledPage = [...pages.values()].find((page) => {
+            return page.title === title;
+          });
 
           return sameTitledPage?.id ?? null;
         },

@@ -25,7 +25,9 @@ export async function runUpgrade(argv) {
   return runProjectCommand({
     argv,
     usage: USAGE,
-    run: (rootDir, results) => upgradeProject(rootDir, { results }),
+    run: (rootDir, results) => {
+      return upgradeProject(rootDir, { results });
+    },
   });
 }
 
@@ -62,10 +64,11 @@ export async function upgradeProject(
         rootDir,
         relativePath: `${tool.name}/${MANIFEST_FILE_NAME}`,
         action,
-        buildContent: (currentContent) =>
-          currentContent === undefined
+        buildContent: (currentContent) => {
+          return currentContent === undefined
             ? tool.manifestHeader
-            : replaceManifestHeader(currentContent, tool.manifestHeader),
+            : replaceManifestHeader(currentContent, tool.manifestHeader);
+        },
       })
     );
   }
@@ -76,11 +79,12 @@ export async function upgradeProject(
         rootDir,
         relativePath: managedFile.path,
         action,
-        buildContent: (currentContent) =>
-          applyManagedBlock(
+        buildContent: (currentContent) => {
+          return applyManagedBlock(
             currentContent ?? managedFile.buildHeading(rootDir),
             managedFile.blockContent
-          ),
+          );
+        },
       })
     );
   }
@@ -113,9 +117,9 @@ export async function upgradeProject(
  */
 function replaceManifestHeader(content, header) {
   const lines = content.split("\n");
-  const firstEntryLineIndex = lines.findIndex(
-    (line) => !line.startsWith("#") && line.trim() !== ""
-  );
+  const firstEntryLineIndex = lines.findIndex((line) => {
+    return !line.startsWith("#") && line.trim() !== "";
+  });
 
   if (firstEntryLineIndex === -1) {
     return header;

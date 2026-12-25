@@ -34,7 +34,9 @@ beforeEach(async () => {
   rootDir = await mkdtemp(path.join(os.tmpdir(), "tank-init-"));
 });
 
-afterEach(() => rm(rootDir, { recursive: true, force: true }));
+afterEach(() => {
+  return rm(rootDir, { recursive: true, force: true });
+});
 
 function git(...gitArguments) {
   return execFileSync("git", gitArguments, {
@@ -45,7 +47,9 @@ function git(...gitArguments) {
 }
 
 function listLines(output) {
-  return output.split("\n").filter((line) => line !== "");
+  return output.split("\n").filter((line) => {
+    return line !== "";
+  });
 }
 
 function listCommittedFiles() {
@@ -56,7 +60,9 @@ test("init makes an empty folder a git repository with one commit of the project
   const results = await initProject(rootDir);
 
   assert.deepEqual(
-    results.filter((result) => result.status !== "success"),
+    results.filter((result) => {
+      return result.status !== "success";
+    }),
     []
   );
   assert.equal(git("rev-list", "--count", "HEAD").trim(), "1");

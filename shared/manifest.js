@@ -45,10 +45,12 @@ export function parseManifest(raw, manifestPath) {
  * since the document was loaded.
  */
 export function listManifestEntries(document) {
-  return Object.entries(document.toJS() ?? {}).map(([path, fields]) => ({
-    path,
-    ...fields,
-  }));
+  return Object.entries(document.toJS() ?? {}).map(([path, fields]) => {
+    return {
+      path,
+      ...fields,
+    };
+  });
 }
 
 /** Writes the given manifest document back to the given manifest path,
@@ -130,9 +132,9 @@ export function isPathTracked(document, key) {
  * the given remote ID, comparing IDs as strings (so numeric and string
  * lookups both match). */
 export function findEntryById(entries, kind, id) {
-  return entries.find(
-    (entry) => entry.kind === kind && String(entry.id) === String(id)
-  );
+  return entries.find((entry) => {
+    return entry.kind === kind && String(entry.id) === String(id);
+  });
 }
 
 /**

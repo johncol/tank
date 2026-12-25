@@ -11,32 +11,44 @@
 const CAPABILITY_REQUIREMENTS = [
   {
     reason: 'the "create" action',
-    appliesTo: (adapter) => adapter.actions.includes("create"),
+    appliesTo: (adapter) => {
+      return adapter.actions.includes("create");
+    },
     requires: ["buildCreatePath", "createRemote"],
   },
   {
     reason: 'the "delete" action',
-    appliesTo: (adapter) => adapter.actions.includes("delete"),
+    appliesTo: (adapter) => {
+      return adapter.actions.includes("delete");
+    },
     requires: ["deleteRemote"],
   },
   {
     reason: 'the "open" action',
-    appliesTo: (adapter) => adapter.actions.includes("open"),
+    appliesTo: (adapter) => {
+      return adapter.actions.includes("open");
+    },
     requires: ["buildOpenUrl"],
   },
   {
     reason: '"allowsFileName"',
-    appliesTo: (adapter) => adapter.allowsFileName,
+    appliesTo: (adapter) => {
+      return adapter.allowsFileName;
+    },
     requires: ["fileNameSuffix"],
   },
   {
     reason: '"assignsIdOnCreate"',
-    appliesTo: (adapter) => adapter.assignsIdOnCreate,
+    appliesTo: (adapter) => {
+      return adapter.assignsIdOnCreate;
+    },
     requires: ["fileNameSuffix", "findRemoteIdByContent", "getCreatedId"],
   },
   {
     reason: '"afterFetch" or "afterPull"',
-    appliesTo: (adapter) => adapter.afterFetch || adapter.afterPull,
+    appliesTo: (adapter) => {
+      return adapter.afterFetch || adapter.afterPull;
+    },
     requires: ["followUpKind"],
   },
 ];
@@ -47,8 +59,10 @@ const CAPABILITY_REQUIREMENTS = [
  * @returns {string[]} One message per missing or inconsistent capability.
  */
 export function findCapabilityProblems(kinds) {
-  const adapterProblems = Object.entries(kinds).flatMap(([kind, { adapter }]) =>
-    findAdapterProblems(kind, adapter, kinds)
+  const adapterProblems = Object.entries(kinds).flatMap(
+    ([kind, { adapter }]) => {
+      return findAdapterProblems(kind, adapter, kinds);
+    }
   );
 
   return [...adapterProblems, ...findShortFlagProblems(kinds)];
@@ -81,25 +95,35 @@ function findAdapterProblems(kind, adapter, kinds) {
 }
 
 function findMissingCapabilities(kind, adapter) {
-  return CAPABILITY_REQUIREMENTS.filter(({ appliesTo }) =>
-    appliesTo(adapter)
-  ).flatMap(({ reason, requires }) =>
-    requires
-      .filter((capabilityName) => !adapter[capabilityName])
-      .map(
-        (capabilityName) => `${kind}: ${reason} requires "${capabilityName}".`
-      )
-  );
+  return CAPABILITY_REQUIREMENTS.filter(({ appliesTo }) => {
+    return appliesTo(adapter);
+  }).flatMap(({ reason, requires }) => {
+    return requires
+      .filter((capabilityName) => {
+        return !adapter[capabilityName];
+      })
+      .map((capabilityName) => {
+        return `${kind}: ${reason} requires "${capabilityName}".`;
+      });
+  });
 }
 
 function findShortFlagProblems(kinds) {
   const problems = [];
   const shortFlags = Object.values(kinds)
-    .map(({ shortFlag }) => shortFlag)
-    .filter((shortFlag) => shortFlag !== undefined);
+    .map(({ shortFlag }) => {
+      return shortFlag;
+    })
+    .filter((shortFlag) => {
+      return shortFlag !== undefined;
+    });
 
   for (const shortFlag of new Set(shortFlags)) {
-    if (shortFlags.filter((other) => other === shortFlag).length > 1) {
+    if (
+      shortFlags.filter((other) => {
+        return other === shortFlag;
+      }).length > 1
+    ) {
       problems.push(`the short flag "-${shortFlag}" is used by several kinds.`);
     }
   }
@@ -116,7 +140,11 @@ export function assertValidCapabilities(kinds) {
 
   if (problems.length > 0) {
     throw new Error(
-      `Invalid adapter capabilities:\n${problems.map((problem) => `- ${problem}`).join("\n")}`
+      `Invalid adapter capabilities:\n${problems
+        .map((problem) => {
+          return `- ${problem}`;
+        })
+        .join("\n")}`
     );
   }
 }

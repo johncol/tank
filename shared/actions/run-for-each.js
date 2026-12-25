@@ -26,9 +26,9 @@ export async function runForEach(
   options = {},
   afterEach = async () => {}
 ) {
-  const entries = listManifestEntries(document).filter(
-    (entry) => entry.kind === adapter.kind
-  );
+  const entries = listManifestEntries(document).filter((entry) => {
+    return entry.kind === adapter.kind;
+  });
   const results = [];
 
   for (const entry of entries) {

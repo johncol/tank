@@ -78,8 +78,12 @@ export const syntheticTestAdapter = {
     return buildTitledPath({
       title: remote.name,
       id,
-      buildPath: (name) => `${folder}/${name}.json`,
-      isPathTaken: (artifactPath) => isPathTracked(document, artifactPath),
+      buildPath: (name) => {
+        return `${folder}/${name}.json`;
+      },
+      isPathTaken: (artifactPath) => {
+        return isPathTracked(document, artifactPath);
+      },
     });
   },
 
@@ -155,7 +159,9 @@ export const syntheticTestAdapter = {
 
       await client.updateSyntheticSuite(suiteId, {
         ...suite,
-        tests: (suite.tests ?? []).filter((test) => test.public_id !== testId),
+        tests: (suite.tests ?? []).filter((test) => {
+          return test.public_id !== testId;
+        }),
       });
 
       return client.getSyntheticSuite(suiteId);
@@ -165,7 +171,9 @@ export const syntheticTestAdapter = {
     async listParentIds(client, testId) {
       const parentSuites = await client.getSyntheticTestParentSuites(testId);
 
-      return parentSuites.map((parentSuite) => parentSuite.public_id);
+      return parentSuites.map((parentSuite) => {
+        return parentSuite.public_id;
+      });
     },
   },
 

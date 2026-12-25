@@ -30,7 +30,9 @@ export function selectEntryByName(adapter, kindEntries, name) {
   }
 
   if (matchingEntries.length > 1) {
-    const matchingPaths = matchingEntries.map((entry) => entry.path);
+    const matchingPaths = matchingEntries.map((entry) => {
+      return entry.path;
+    });
 
     return {
       entry: undefined,
@@ -51,7 +53,9 @@ export function selectEntryByName(adapter, kindEntries, name) {
  * @returns {{ entry: Object | undefined, message?: string }}
  */
 export function selectEntry(adapter, entries, { id, name }) {
-  const kindEntries = entries.filter((entry) => entry.kind === adapter.kind);
+  const kindEntries = entries.filter((entry) => {
+    return entry.kind === adapter.kind;
+  });
 
   if (id !== undefined) {
     return {

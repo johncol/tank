@@ -86,10 +86,14 @@ export const syntheticSuiteContractFixture = {
        * endpoint does. */
       listParentSuites(testId) {
         return [...suites.values()]
-          .filter((suite) =>
-            suite.tests.some((test) => test.public_id === testId)
-          )
-          .map(({ public_id, name }) => ({ public_id, name }));
+          .filter((suite) => {
+            return suite.tests.some((test) => {
+              return test.public_id === testId;
+            });
+          })
+          .map(({ public_id, name }) => {
+            return { public_id, name };
+          });
       },
     };
   },

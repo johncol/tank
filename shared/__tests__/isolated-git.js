@@ -19,7 +19,9 @@ export function useIsolatedGit() {
 
   before(() => {
     previousEnvironment = Object.fromEntries(
-      Object.keys(GIT_ENVIRONMENT).map((name) => [name, process.env[name]])
+      Object.keys(GIT_ENVIRONMENT).map((name) => {
+        return [name, process.env[name]];
+      })
     );
     Object.assign(process.env, GIT_ENVIRONMENT);
   });

@@ -10,18 +10,24 @@ const execFileAsync = promisify(execFile);
  * @type {Record<string, (url: string) => { command: string, args: string[] }>}
  */
 const BROWSER_COMMANDS = {
-  darwin: (url) => ({ command: "open", args: [url] }),
-  win32: (url) => ({
-    command: "rundll32",
-    args: ["url.dll,FileProtocolHandler", url],
-  }),
+  darwin: (url) => {
+    return { command: "open", args: [url] };
+  },
+  win32: (url) => {
+    return {
+      command: "rundll32",
+      args: ["url.dll,FileProtocolHandler", url],
+    };
+  },
 };
 
 /** Every other platform (Linux, BSDs) follows the freedesktop convention. */
-const FALLBACK_BROWSER_COMMAND = (url) => ({
-  command: "xdg-open",
-  args: [url],
-});
+const FALLBACK_BROWSER_COMMAND = (url) => {
+  return {
+    command: "xdg-open",
+    args: [url],
+  };
+};
 
 /**
  * Opens a URL in the system's default browser. The only place that knows

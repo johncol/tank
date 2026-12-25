@@ -53,10 +53,9 @@ tank.env). Run
 "tank <command> --help" to see a command's usage.`;
 
 const [commandName, ...commandArguments] = process.argv.slice(2);
-const tool = TOOLS.find(
-  (candidate) =>
-    candidate.name === commandName || candidate.alias === commandName
-);
+const tool = TOOLS.find((candidate) => {
+  return candidate.name === commandName || candidate.alias === commandName;
+});
 
 if (commandName !== undefined && isHelpRequest([commandName])) {
   reportHelp(USAGE);
@@ -69,7 +68,9 @@ if (commandName !== undefined && isHelpRequest([commandName])) {
 } else if (commandName === "status") {
   await runInProjectRoot(runStatus);
 } else if (tool) {
-  await runInProjectRoot((argv) => runToolCli(tool, argv));
+  await runInProjectRoot((argv) => {
+    return runToolCli(tool, argv);
+  });
 } else {
   const message = commandName
     ? `Unknown command "${commandName}".`

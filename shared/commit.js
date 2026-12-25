@@ -28,9 +28,9 @@ const PAST_TENSES = {
  *   file changed.
  */
 export function commitSyncedChanges(rootDir, results, message) {
-  const syncedResults = results.filter(
-    (result) => result.status === "success" && result.path
-  );
+  const syncedResults = results.filter((result) => {
+    return result.status === "success" && result.path;
+  });
 
   if (syncedResults.length === 0) {
     return undefined;
@@ -39,9 +39,11 @@ export function commitSyncedChanges(rootDir, results, message) {
   const filePaths = [
     ...new Set([
       MANIFEST_FILE_NAME,
-      ...syncedResults.flatMap((result) =>
-        result.movedFrom ? [result.path, result.movedFrom] : [result.path]
-      ),
+      ...syncedResults.flatMap((result) => {
+        return result.movedFrom
+          ? [result.path, result.movedFrom]
+          : [result.path];
+      }),
     ]),
   ];
 
@@ -85,12 +87,12 @@ export function commitSyncedChanges(rootDir, results, message) {
  * @param {string[]} filePaths Relative to rootDir.
  */
 function stageFiles(rootDir, filePaths) {
-  const existingPaths = filePaths.filter((filePath) =>
-    existsSync(path.join(rootDir, filePath))
-  );
-  const removedPaths = filePaths.filter(
-    (filePath) => !existingPaths.includes(filePath)
-  );
+  const existingPaths = filePaths.filter((filePath) => {
+    return existsSync(path.join(rootDir, filePath));
+  });
+  const removedPaths = filePaths.filter((filePath) => {
+    return !existingPaths.includes(filePath);
+  });
 
   if (existingPaths.length > 0) {
     runGit(rootDir, ["add", "--", ...existingPaths]);
@@ -127,7 +129,9 @@ function listStagedPaths(rootDir, filePaths) {
     ...filePaths,
   ]);
 
-  return stagedOutput.split("\0").filter((stagedPath) => stagedPath !== "");
+  return stagedOutput.split("\0").filter((stagedPath) => {
+    return stagedPath !== "";
+  });
 }
 
 /**
@@ -140,10 +144,9 @@ function listStagedPaths(rootDir, filePaths) {
  * @returns {string}
  */
 export function buildCommitMessage(toolName, syncedResults) {
-  const changeLines = syncedResults.map(
-    (result) =>
-      `${toolName} ${result.kind} ${result.path} was ${PAST_TENSES[result.action]}`
-  );
+  const changeLines = syncedResults.map((result) => {
+    return `${toolName} ${result.kind} ${result.path} was ${PAST_TENSES[result.action]}`;
+  });
 
   if (changeLines.length === 1) {
     return changeLines[0];
@@ -151,5 +154,9 @@ export function buildCommitMessage(toolName, syncedResults) {
 
   const subject = `${toolName}: ${changeLines.length} artifacts were ${PAST_TENSES[syncedResults[0].action]}`;
 
-  return `${subject}\n\n${changeLines.map((line) => `- ${line}`).join("\n")}`;
+  return `${subject}\n\n${changeLines
+    .map((line) => {
+      return `- ${line}`;
+    })
+    .join("\n")}`;
 }

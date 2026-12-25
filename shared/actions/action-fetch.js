@@ -58,8 +58,9 @@ export async function fetchOne(
   { force = false, fileName, followUpAdapter } = {}
 ) {
   const action = "fetch";
-  const fail = (message, artifactPath) =>
-    buildFailedResults(adapter, action, id, artifactPath, message);
+  const fail = (message, artifactPath) => {
+    return buildFailedResults(adapter, action, id, artifactPath, message);
+  };
 
   if (!adapter.actions.includes(action)) {
     return [buildUnsupportedResult(adapter, id, undefined, action)];

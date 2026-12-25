@@ -50,10 +50,12 @@ export const dashboardContractFixture = {
           return structuredClone(updated);
         },
         async listDashboards() {
-          return [...dashboards.values()].map(({ id, title }) => ({
-            id,
-            title,
-          }));
+          return [...dashboards.values()].map(({ id, title }) => {
+            return {
+              id,
+              title,
+            };
+          });
         },
         async createDashboard(dashboard) {
           const id = `new-dsh-${nextCreatedNumber}`;

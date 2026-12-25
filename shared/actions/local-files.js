@@ -35,7 +35,9 @@ export async function writeLocalFile(filePath, content) {
 }
 
 export async function removeFolderIfEmpty(folderPath) {
-  const remainingFiles = await readdir(folderPath).catch(() => null);
+  const remainingFiles = await readdir(folderPath).catch(() => {
+    return null;
+  });
 
   if (remainingFiles !== null && remainingFiles.length === 0) {
     await rmdir(folderPath);

@@ -41,7 +41,9 @@ test("listManifestEntries exposes each entry's YAML key as its path", () => {
   const { entries } = loadSampleEntries();
 
   assert.deepEqual(
-    entries.map((entry) => entry.path),
+    entries.map((entry) => {
+      return entry.path;
+    }),
     ["synced/a.md", "synced/b.md"]
   );
 });
@@ -165,7 +167,9 @@ test("parseManifest parses a valid manifest", () => {
   const { entries } = parseManifest(SAMPLE_MANIFEST, "sync-manifest.yaml");
 
   assert.deepEqual(
-    entries.map((entry) => entry.path),
+    entries.map((entry) => {
+      return entry.path;
+    }),
     ["synced/a.md", "synced/b.md"]
   );
 });
@@ -180,10 +184,9 @@ synced/a.md:
 >>>>>>> other-branch
 `;
 
-  assert.throws(
-    () => parseManifest(conflicted, "datadog/sync-manifest.yaml"),
-    /^Error: datadog\/sync-manifest\.yaml can't be parsed \(merge conflict\?\): .+\. Fix it, then run again\.$/s
-  );
+  assert.throws(() => {
+    return parseManifest(conflicted, "datadog/sync-manifest.yaml");
+  }, /^Error: datadog\/sync-manifest\.yaml can't be parsed \(merge conflict\?\): .+\. Fix it, then run again\.$/s);
 });
 
 test("parseManifest fails on duplicate keys", () => {
@@ -193,10 +196,9 @@ synced/a.md:
   id: "999"
 `;
 
-  assert.throws(
-    () => parseManifest(duplicated, "sync-manifest.yaml"),
-    /sync-manifest\.yaml can't be parsed .*Map keys must be unique/s
-  );
+  assert.throws(() => {
+    return parseManifest(duplicated, "sync-manifest.yaml");
+  }, /sync-manifest\.yaml can't be parsed .*Map keys must be unique/s);
 });
 
 test("saveManifest replaces the manifest without leaving a temporary file", async () => {

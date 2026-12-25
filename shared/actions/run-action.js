@@ -82,7 +82,9 @@ export async function runAction(options, tool) {
       const parentFlag = /** @type {any} */ (adapter.parent).flag;
       const selection = selectEntryByName(
         /** @type {Adapter} */ (parentAdapter),
-        entries.filter((entry) => entry.kind === parentAdapter?.kind),
+        entries.filter((entry) => {
+          return entry.kind === parentAdapter?.kind;
+        }),
         parentName
       );
 

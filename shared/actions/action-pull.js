@@ -125,8 +125,9 @@ export async function pullOne(
   { force = false, followUpAdapter } = {}
 ) {
   const action = "pull";
-  const fail = (message) =>
-    buildFailedResults(adapter, action, entry.id, entry.path, message);
+  const fail = (message) => {
+    return buildFailedResults(adapter, action, entry.id, entry.path, message);
+  };
 
   if (!adapter.actions.includes(action)) {
     return [buildUnsupportedResult(adapter, entry.id, entry.path, action)];

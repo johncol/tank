@@ -32,7 +32,9 @@ describe("parseCliArguments", () => {
   });
 
   test("only recognizes a short flag as the first argument", () => {
-    assert.throws(() => parseDatadog("--pull -m"), UsageError);
+    assert.throws(() => {
+      return parseDatadog("--pull -m");
+    }, UsageError);
     assert.equal(parseDatadog("--monitors --pull --name=-m").name, "-m");
   });
 
@@ -184,9 +186,14 @@ describe("parseCliArguments", () => {
   for (const [argumentsText, description, expectedMessage] of invalidCommands) {
     test(`rejects ${description}`, () => {
       assert.throws(
-        () => parseDatadog(argumentsText),
-        (error) =>
-          error instanceof UsageError && expectedMessage.test(error.message)
+        () => {
+          return parseDatadog(argumentsText);
+        },
+        (error) => {
+          return (
+            error instanceof UsageError && expectedMessage.test(error.message)
+          );
+        }
       );
     });
   }

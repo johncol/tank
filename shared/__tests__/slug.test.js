@@ -74,8 +74,12 @@ function buildDashboardPath(title, trackedPaths) {
   return buildTitledPath({
     title,
     id: "Abc-123",
-    buildPath: (name) => `dashboards/${name}.json`,
-    isPathTaken: (artifactPath) => trackedPaths.includes(artifactPath),
+    buildPath: (name) => {
+      return `dashboards/${name}.json`;
+    },
+    isPathTaken: (artifactPath) => {
+      return trackedPaths.includes(artifactPath);
+    },
   });
 }
 
@@ -98,11 +102,9 @@ test("buildTitledPath names the path from the ID when the title has no slug", ()
 });
 
 test("createTitledFetchPath takes the title from where the getter says", () => {
-  const buildFetchPath = createTitledFetchPath(
-    "synced",
-    ".json",
-    (remote) => remote.name
-  );
+  const buildFetchPath = createTitledFetchPath("synced", ".json", (remote) => {
+    return remote.name;
+  });
 
   assert.equal(
     buildFetchPath({

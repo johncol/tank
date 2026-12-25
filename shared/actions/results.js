@@ -28,7 +28,9 @@ export function buildResult({
   };
 
   return Object.fromEntries(
-    Object.entries(fields).filter(([, value]) => value !== undefined)
+    Object.entries(fields).filter(([, value]) => {
+      return value !== undefined;
+    })
   );
 }
 

@@ -55,9 +55,13 @@ export function buildTitledPath({ title, id, buildPath, isPathTaken }) {
 export function createTitledFetchPath(
   folder,
   extension,
-  getTitle = (remote) => remote.title
+  getTitle = (remote) => {
+    return remote.title;
+  }
 ) {
-  const buildPath = (name) => `${folder}/${name}${extension}`;
+  const buildPath = (name) => {
+    return `${folder}/${name}${extension}`;
+  };
 
   return ({ document, id, remote, fileName }) => {
     if (fileName !== undefined) {
@@ -68,7 +72,9 @@ export function createTitledFetchPath(
       title: getTitle(remote),
       id,
       buildPath,
-      isPathTaken: (artifactPath) => isPathTracked(document, artifactPath),
+      isPathTaken: (artifactPath) => {
+        return isPathTracked(document, artifactPath);
+      },
     });
   };
 }

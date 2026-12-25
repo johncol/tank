@@ -29,19 +29,20 @@ const USAGE_DESCRIPTION_COLUMN = 24;
  */
 export function buildUsage({ command, kinds }) {
   const kindDefinitions = Object.values(kinds);
-  const supportedActions = ACTIONS.filter((action) =>
-    kindDefinitions.some(({ adapter }) => adapter.actions.includes(action))
-  );
+  const supportedActions = ACTIONS.filter((action) => {
+    return kindDefinitions.some(({ adapter }) => {
+      return adapter.actions.includes(action);
+    });
+  });
   const fileNameFlags = {
-    fetch: formatKindFlags(
-      kindDefinitions,
-      (adapter) => adapter.allowsFileName && adapter.actions.includes("fetch")
-    ),
-    create: formatKindFlags(
-      kindDefinitions,
-      (adapter) =>
+    fetch: formatKindFlags(kindDefinitions, (adapter) => {
+      return adapter.allowsFileName && adapter.actions.includes("fetch");
+    }),
+    create: formatKindFlags(kindDefinitions, (adapter) => {
+      return (
         Boolean(adapter.assignsIdOnCreate) && adapter.actions.includes("create")
-    ),
+      );
+    }),
   };
   const footerLines = buildFooterLines(supportedActions);
 
@@ -64,8 +65,12 @@ export function buildUsage({ command, kinds }) {
 function formatKindFlags(kindDefinitions, predicate) {
   return formatFlags(
     kindDefinitions
-      .filter(({ adapter }) => predicate(adapter))
-      .map(({ flag }) => flag)
+      .filter(({ adapter }) => {
+        return predicate(adapter);
+      })
+      .map(({ flag }) => {
+        return flag;
+      })
   );
 }
 
@@ -86,9 +91,9 @@ function buildSynopsis(command, kindDefinitions, fileNameFlags) {
     kindDefinitions.length === 1 ? `[--${kindDefinitions[0].flag}]` : "<kind>",
     "<action> [--id=<id> | --name=<name>]",
     ...(takesFileName ? ["[--file-name=<kebab-case-name>]"] : []),
-    ...listParentFlags(kindDefinitions).map(
-      (parentFlag) => `[--${parentFlag}=<name>]`
-    ),
+    ...listParentFlags(kindDefinitions).map((parentFlag) => {
+      return `[--${parentFlag}=<name>]`;
+    }),
     "[--force]",
     "[--commit-message=<message>]",
   ].join(" ");
@@ -105,12 +110,12 @@ function buildKindSection(kinds) {
     kindDefinitions.length === 1
       ? "Kind (optional, since it's the only one; a short flag goes first):"
       : "Kind (exactly one; a short flag goes first):";
-  const lines = kindDefinitions.map(({ flag, shortFlag, adapter }) =>
-    formatUsageOption(
+  const lines = kindDefinitions.map(({ flag, shortFlag, adapter }) => {
+    return formatUsageOption(
       shortFlag ? `--${flag}, -${shortFlag}` : `--${flag}`,
       describeKind(adapter, kinds)
-    )
-  );
+    );
+  });
 
   return [heading, ...lines].join("\n");
 }
@@ -124,9 +129,9 @@ function buildKindSection(kinds) {
  */
 function buildFlagLines(kinds, supportedActions, fileNameFlags) {
   const kindDefinitions = Object.values(kinds);
-  const nameActions = supportedActions.filter(
-    (action) => !ACTIONS_NEEDING_ID.includes(action)
-  );
+  const nameActions = supportedActions.filter((action) => {
+    return !ACTIONS_NEEDING_ID.includes(action);
+  });
   const fileNameDescription = describeFileNameFlag(fileNameFlags);
 
   return [
@@ -137,12 +142,12 @@ function buildFlagLines(kinds, supportedActions, fileNameFlags) {
     ...(fileNameDescription
       ? [formatUsageOption("--file-name=<name>", [fileNameDescription])]
       : []),
-    ...listParentFlags(kindDefinitions).map((parentFlag) =>
-      formatUsageOption(
+    ...listParentFlags(kindDefinitions).map((parentFlag) => {
+      return formatUsageOption(
         `--${parentFlag}=<name>`,
         describeParentFlag(parentFlag, kindDefinitions, kinds)
-      )
-    ),
+      );
+    }),
     formatUsageOption("--force", [describeForceFlag(supportedActions)]),
     formatUsageOption("--commit-message=<message>", [
       describeCommitMessageFlag(supportedActions),
@@ -156,11 +161,9 @@ function buildFlagLines(kinds, supportedActions, fileNameFlags) {
  * @returns {string}
  */
 function describeIdFlag(kindDefinitions) {
-  const createIdFlags = formatKindFlags(
-    kindDefinitions,
-    (adapter) =>
-      !adapter.assignsIdOnCreate && adapter.actions.includes("create")
-  );
+  const createIdFlags = formatKindFlags(kindDefinitions, (adapter) => {
+    return !adapter.assignsIdOnCreate && adapter.actions.includes("create");
+  });
   const requirements = ["Required with --fetch"];
 
   if (createIdFlags !== "") {
@@ -200,9 +203,9 @@ function describeFileNameFlag(fileNameFlags) {
  */
 function buildFooterLines(supportedActions) {
   const lines = [];
-  const allEntriesActions = supportedActions.filter((action) =>
-    ACTIONS_ALLOWING_ALL_ENTRIES.includes(action)
-  );
+  const allEntriesActions = supportedActions.filter((action) => {
+    return ACTIONS_ALLOWING_ALL_ENTRIES.includes(action);
+  });
 
   if (allEntriesActions.length > 0) {
     const verb = allEntriesActions.length > 1 ? "run" : "runs";
@@ -212,9 +215,9 @@ function buildFooterLines(supportedActions) {
     );
   }
 
-  const oneArtifactActions = supportedActions.filter(
-    (action) => action === "delete" || action === "open"
-  );
+  const oneArtifactActions = supportedActions.filter((action) => {
+    return action === "delete" || action === "open";
+  });
 
   if (oneArtifactActions.length > 0) {
     const verb = oneArtifactActions.length > 1 ? "need" : "needs";
@@ -274,10 +277,14 @@ function describeKind(adapter, kinds) {
  * @returns {string[]}
  */
 function describeParentFlag(parentFlag, kindDefinitions, kinds) {
-  const childDefinitions = kindDefinitions.filter(
-    ({ adapter }) => adapter.parent?.flag === parentFlag
+  const childDefinitions = kindDefinitions.filter(({ adapter }) => {
+    return adapter.parent?.flag === parentFlag;
+  });
+  const childFlags = formatFlags(
+    childDefinitions.map(({ flag }) => {
+      return flag;
+    })
   );
-  const childFlags = formatFlags(childDefinitions.map(({ flag }) => flag));
   const parentKindFlags = formatFlags([
     ...new Set(
       childDefinitions.map(
@@ -297,15 +304,19 @@ function describeParentFlag(parentFlag, kindDefinitions, kinds) {
  * @returns {string}
  */
 function describeForceFlag(supportedActions) {
-  const rejectingActions = supportedActions.filter(
-    (action) => action === "create" || action === "open"
-  );
+  const rejectingActions = supportedActions.filter((action) => {
+    return action === "create" || action === "open";
+  });
 
   if (rejectingActions.length === 0) {
     return "Overrides the forceable checks.";
   }
 
-  return `Overrides the forceable checks. Not accepted with ${rejectingActions.map((action) => `--${action}`).join(" or ")}.`;
+  return `Overrides the forceable checks. Not accepted with ${rejectingActions
+    .map((action) => {
+      return `--${action}`;
+    })
+    .join(" or ")}.`;
 }
 
 /**
@@ -329,7 +340,11 @@ function describeCommitMessageFlag(supportedActions) {
  * @returns {string}
  */
 function formatActionFlags(actions) {
-  return actions.map((action) => `--${action}`).join(" and ");
+  return actions
+    .map((action) => {
+      return `--${action}`;
+    })
+    .join(" and ");
 }
 
 /**

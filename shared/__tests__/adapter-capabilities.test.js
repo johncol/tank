@@ -8,11 +8,19 @@ const COMPLETE_ADAPTER = {
   actions: ["fetch", "create", "delete"],
   allowsFileName: true,
   fileNameSuffix: ".json",
-  buildCreatePath: () => "synced/widget.json",
-  createRemote: async () => ({}),
+  buildCreatePath: () => {
+    return "synced/widget.json";
+  },
+  createRemote: async () => {
+    return {};
+  },
   assignsIdOnCreate: true,
-  findRemoteIdByContent: async () => null,
-  getCreatedId: () => "1",
+  findRemoteIdByContent: async () => {
+    return null;
+  },
+  getCreatedId: () => {
+    return "1";
+  },
   deleteRemote: async () => {},
 };
 
@@ -23,9 +31,9 @@ test("every registered tool's adapters declare the capabilities they need", () =
 });
 
 test("tool names and aliases are unique", () => {
-  const commandNames = TOOLS.flatMap(({ name, alias }) =>
-    alias ? [name, alias] : [name]
-  );
+  const commandNames = TOOLS.flatMap(({ name, alias }) => {
+    return alias ? [name, alias] : [name];
+  });
 
   assert.equal(new Set(commandNames).size, commandNames.length);
 });
@@ -99,7 +107,9 @@ test("reports a parent kind the tool doesn't have", () => {
 });
 
 test("reports follow-ups without a follow-up kind the tool has", () => {
-  const afterFetch = async () => [];
+  const afterFetch = async () => {
+    return [];
+  };
 
   assert.deepEqual(
     findCapabilityProblems({

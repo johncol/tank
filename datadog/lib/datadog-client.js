@@ -113,9 +113,12 @@ export class DatadogClient {
    * `title`), one page at a time. */
   async listDashboards() {
     return this.listAllPages(
-      (pageNumber) =>
-        `/dashboard?count=${PAGE_SIZE}&start=${pageNumber * PAGE_SIZE}`,
-      (response) => response.dashboards
+      (pageNumber) => {
+        return `/dashboard?count=${PAGE_SIZE}&start=${pageNumber * PAGE_SIZE}`;
+      },
+      (response) => {
+        return response.dashboards;
+      }
     );
   }
 
@@ -230,9 +233,12 @@ export class DatadogClient {
    * the name, ignoring case), one page at a time. */
   async listMonitorsByName(name) {
     return this.listAllPages(
-      (pageNumber) =>
-        `/monitor?name=${encodeURIComponent(name)}&page_size=${PAGE_SIZE}&page=${pageNumber}`,
-      (monitors) => monitors
+      (pageNumber) => {
+        return `/monitor?name=${encodeURIComponent(name)}&page_size=${PAGE_SIZE}&page=${pageNumber}`;
+      },
+      (monitors) => {
+        return monitors;
+      }
     );
   }
 
@@ -263,19 +269,24 @@ export class DatadogClient {
       { apiVersion: "v2" }
     );
 
-    return response.data.map((parentSuite) => ({
-      public_id: parentSuite.attributes.public_id,
-      name: parentSuite.attributes.name,
-    }));
+    return response.data.map((parentSuite) => {
+      return {
+        public_id: parentSuite.attributes.public_id,
+        name: parentSuite.attributes.name,
+      };
+    });
   }
 
   /** Lists every synthetic test (any type), as Datadog's summaries (with
    * `public_id`, `name`, and `type`), one page at a time. */
   async listSyntheticTests() {
     return this.listAllPages(
-      (pageNumber) =>
-        `/synthetics/tests?page_size=${PAGE_SIZE}&page_number=${pageNumber}`,
-      (response) => response.tests
+      (pageNumber) => {
+        return `/synthetics/tests?page_size=${PAGE_SIZE}&page_number=${pageNumber}`;
+      },
+      (response) => {
+        return response.tests;
+      }
     );
   }
 

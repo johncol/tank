@@ -115,9 +115,11 @@ async function findExistingRemoteId(adapter, client, id, content) {
  */
 async function createRemoteUnlessExists(adapter, client, id, content) {
   /** @param {string} subject */
-  const alreadyExists = (subject) => ({
-    failure: `${subject}. Use --fetch to track it instead.`,
-  });
+  const alreadyExists = (subject) => {
+    return {
+      failure: `${subject}. Use --fetch to track it instead.`,
+    };
+  };
   const existingRemoteId = await findExistingRemoteId(
     adapter,
     client,
@@ -175,8 +177,15 @@ export async function createOne(
   const action = "create";
   let createdId = id;
   let artifactPath;
-  const fail = (message) =>
-    buildFailedResults(adapter, action, createdId, artifactPath, message);
+  const fail = (message) => {
+    return buildFailedResults(
+      adapter,
+      action,
+      createdId,
+      artifactPath,
+      message
+    );
+  };
 
   if (!supportsCreate(adapter)) {
     return [buildUnsupportedResult(adapter, id, undefined, action)];

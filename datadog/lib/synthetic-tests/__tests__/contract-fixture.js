@@ -81,11 +81,13 @@ export const syntheticTestContractFixture = {
           tests.delete(id);
         },
         async listSyntheticTests() {
-          return [...tests.values()].map(({ public_id, name, type }) => ({
-            public_id,
-            name,
-            type,
-          }));
+          return [...tests.values()].map(({ public_id, name, type }) => {
+            return {
+              public_id,
+              name,
+              type,
+            };
+          });
         },
         async createSyntheticTest(test) {
           createdCount += 1;

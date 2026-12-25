@@ -18,7 +18,9 @@ const METRIC_PATH = `synced/log-metrics/${METRIC_ID}.json`;
 // datadog/ folder.
 const TEMP_BASE_DIR = path.join(os.tmpdir(), "log-metric-adapter-test");
 
-after(() => rm(TEMP_BASE_DIR, { recursive: true, force: true }));
+after(() => {
+  return rm(TEMP_BASE_DIR, { recursive: true, force: true });
+});
 
 let adapter;
 let document;
@@ -31,7 +33,9 @@ beforeEach(async () => {
   document = parseDocument("{}");
 });
 
-afterEach(() => rm(adapter.rootDir, { recursive: true, force: true }));
+afterEach(() => {
+  return rm(adapter.rootDir, { recursive: true, force: true });
+});
 
 function resolve(artifactPath) {
   return path.join(adapter.rootDir, artifactPath);

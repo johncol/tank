@@ -26,17 +26,21 @@ const ACTIONS_ON_ENTRIES = {
   pull: pullOne,
   push: pushOne,
   delete: deleteOne,
-  open: (adapter, _client, _document, entry) => open(adapter, entry),
+  open: (adapter, _client, _document, entry) => {
+    return open(adapter, entry);
+  },
 };
 
 useIsolatedGit();
 
 test("every tool's adapter is run through the contract", () => {
-  const coveredAdapters = FIXTURES.map((fixture) => fixture.adapter);
+  const coveredAdapters = FIXTURES.map((fixture) => {
+    return fixture.adapter;
+  });
 
-  for (const [kind, { adapter }] of TOOLS.flatMap((tool) =>
-    Object.entries(tool.kinds)
-  )) {
+  for (const [kind, { adapter }] of TOOLS.flatMap((tool) => {
+    return Object.entries(tool.kinds);
+  })) {
     assert.ok(
       coveredAdapters.includes(adapter),
       `${kind} has an adapter but no contract fixture in FIXTURES`
@@ -49,12 +53,13 @@ describeContract((contract) => {
 
   test("auto-commit leaves no synced change uncommitted", async () => {
     const { rootDir } = contract.adapter;
-    const git = (...gitArguments) =>
-      execFileSync("git", gitArguments, {
+    const git = (...gitArguments) => {
+      return execFileSync("git", gitArguments, {
         cwd: rootDir,
         encoding: "utf8",
         stdio: "pipe",
       });
+    };
     const assertCommitted = (results) => {
       assert.equal(commitSyncedChanges(rootDir, results)?.status, "success");
       assert.equal(git("status", "--porcelain", "--untracked-files=all"), "");
@@ -77,9 +82,9 @@ describeContract((contract) => {
     }
   });
 
-  for (const action of CONTRACT_ACTIONS.filter(
-    (candidate) => !actions.includes(candidate)
-  )) {
+  for (const action of CONTRACT_ACTIONS.filter((candidate) => {
+    return !actions.includes(candidate);
+  })) {
     test(`rejects --${action}, which it doesn't support`, async () => {
       const entry = await track(firstId);
       const [result] =

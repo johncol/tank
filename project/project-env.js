@@ -38,7 +38,12 @@ const TANK_SETTINGS = [
  * @returns {ProjectSetting[]}
  */
 export function listProjectSettings(tools) {
-  return [...TANK_SETTINGS, ...tools.flatMap((tool) => tool.domainVariables)];
+  return [
+    ...TANK_SETTINGS,
+    ...tools.flatMap((tool) => {
+      return tool.domainVariables;
+    }),
+  ];
 }
 
 /**

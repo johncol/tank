@@ -45,5 +45,7 @@ export const confluenceTool = {
     },
   ],
   openVariables: ["CONFLUENCE_BASE_URL"],
-  createClient: () => new ConfluenceClient(),
+  createClient: () => {
+    return new ConfluenceClient();
+  },
 };

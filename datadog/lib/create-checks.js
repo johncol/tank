@@ -14,7 +14,9 @@
  * @returns {string | null}
  */
 export function findIdByField(artifacts, field, value, getId) {
-  const match = artifacts.find((artifact) => artifact[field] === value);
+  const match = artifacts.find((artifact) => {
+    return artifact[field] === value;
+  });
 
   return match ? getId(match) : null;
 }
@@ -28,7 +30,9 @@ export function findIdByField(artifacts, field, value, getId) {
  * @throws {Error} Naming the read-only fields the definition has.
  */
 export function assertNoReadOnlyFields(definition, readOnlyFields) {
-  const presentFields = readOnlyFields.filter((field) => field in definition);
+  const presentFields = readOnlyFields.filter((field) => {
+    return field in definition;
+  });
 
   if (presentFields.length > 0) {
     throw new Error(

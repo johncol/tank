@@ -21,10 +21,12 @@ describe("buildUsage", () => {
 
   function findKindLines(usage, flag) {
     const lines = usage.split("\n");
-    const start = lines.findIndex((line) => line.startsWith(`  --${flag} `));
-    const end = lines.findIndex(
-      (line, index) => index > start && !line.startsWith(" ".repeat(24))
-    );
+    const start = lines.findIndex((line) => {
+      return line.startsWith(`  --${flag} `);
+    });
+    const end = lines.findIndex((line, index) => {
+      return index > start && !line.startsWith(" ".repeat(24));
+    });
 
     return lines.slice(start, end).join(" ");
   }

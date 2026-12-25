@@ -26,7 +26,9 @@ before(async () => {
   await writeFile(path.join(projectDir, "tank.env"), "", "utf8");
 });
 
-after(() => rm(projectDir, { recursive: true, force: true }));
+after(() => {
+  return rm(projectDir, { recursive: true, force: true });
+});
 
 function runTool(tool, argumentsList, cwd = projectDir) {
   const result = spawnSync(
@@ -158,7 +160,9 @@ describe("CLI smoke tests (outside a project root)", () => {
       assert.equal(exitCode, 0);
       assert.equal(summary.ok, true);
       assert.deepEqual(
-        summary.results.map((result) => result.path),
+        summary.results.map((result) => {
+          return result.path;
+        }),
         docPaths
       );
       assert.equal(stderr, `${docPaths.join("\n")}\n`);

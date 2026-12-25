@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "biome lint",
     "lint:fix": "biome lint --write",
-    "format": "biome format --write",
+    "format": "biome check --write",
     "format:check": "biome format",
     "prepare": "simple-git-hooks"
   },

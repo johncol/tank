@@ -25,7 +25,9 @@ describe("commitSyncedChanges", () => {
     git("commit", "-m", "Start");
   });
 
-  afterEach(() => rm(projectDir, { recursive: true, force: true }));
+  afterEach(() => {
+    return rm(projectDir, { recursive: true, force: true });
+  });
 
   function git(...gitArguments) {
     return execFileSync("git", gitArguments, {

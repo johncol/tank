@@ -23,7 +23,9 @@ const TRACKED_TEST_PATH = "synced/synthetics/_no-suite/tracked-test.json";
 // datadog/ folder.
 const TEMP_BASE_DIR = path.join(os.tmpdir(), "synthetic-suite-adapter-test");
 
-after(() => rm(TEMP_BASE_DIR, { recursive: true, force: true }));
+after(() => {
+  return rm(TEMP_BASE_DIR, { recursive: true, force: true });
+});
 
 let adapter;
 let testAdapter;
@@ -38,7 +40,9 @@ beforeEach(async () => {
   document = parseDocument("{}");
 });
 
-afterEach(() => rm(adapter.rootDir, { recursive: true, force: true }));
+afterEach(() => {
+  return rm(adapter.rootDir, { recursive: true, force: true });
+});
 
 function resolve(artifactPath) {
   return path.join(adapter.rootDir, artifactPath);
@@ -65,7 +69,9 @@ function createFakeDatadog(testIds) {
     suite: {
       public_id: SUITE_ID,
       name: "Checkout suite",
-      tests: testIds.map((testId) => ({ public_id: testId })),
+      tests: testIds.map((testId) => {
+        return { public_id: testId };
+      }),
       modified_at: "2026-01-01T00:00:00.000Z",
     },
     fetchedTestIds: [],
@@ -101,12 +107,9 @@ function trackTest(testId) {
 }
 
 function summarize(results) {
-  return results.map((result) => [
-    result.kind,
-    result.path,
-    result.action,
-    result.status,
-  ]);
+  return results.map((result) => {
+    return [result.kind, result.path, result.action, result.status];
+  });
 }
 
 test("fetch also fetches the suite's untracked tests into its folder, after the suite's own result", async () => {
@@ -149,9 +152,9 @@ test("fetch never passes --force on to its tests", async () => {
 test("pull fetches tests added to the suite in Datadog, and leaves tracked ones alone", async () => {
   const fake = createFakeDatadog([]);
   await fetchSuite(fake.client);
-  const suiteEntry = listManifestEntries(document).find(
-    (entry) => entry.id === SUITE_ID
-  );
+  const suiteEntry = listManifestEntries(document).find((entry) => {
+    return entry.id === SUITE_ID;
+  });
   fake.suite.tests = [{ public_id: "ttt-added" }];
 
   const results = await pullSuite(fake.client, suiteEntry);
@@ -168,7 +171,9 @@ test("pull fetches tests added to the suite in Datadog, and leaves tracked ones 
 
   const [skipped, ...followUps] = await pullSuite(
     fake.client,
-    listManifestEntries(document).find((entry) => entry.id === SUITE_ID)
+    listManifestEntries(document).find((entry) => {
+      return entry.id === SUITE_ID;
+    })
   );
 
   assert.equal(skipped.status, "skipped");
@@ -180,8 +185,11 @@ test("pull fetches same-named tests side by side, so the next pull has none left
   await fetchSuite(fake.client);
   fake.suite.tests = [{ public_id: "ttt-one" }, { public_id: "ttt-two" }];
   fake.testNames = { "ttt-one": "Homepage - US", "ttt-two": "Homepage (US)" };
-  const findSuiteEntry = () =>
-    listManifestEntries(document).find((entry) => entry.id === SUITE_ID);
+  const findSuiteEntry = () => {
+    return listManifestEntries(document).find((entry) => {
+      return entry.id === SUITE_ID;
+    });
+  };
 
   const results = await pullSuite(fake.client, findSuiteEntry());
 
@@ -208,9 +216,9 @@ test("pull fetches same-named tests side by side, so the next pull has none left
 test("delete notes that the suite's tests weren't deleted", async () => {
   const fake = createFakeDatadog([]);
   await fetchSuite(fake.client);
-  const suiteEntry = listManifestEntries(document).find(
-    (entry) => entry.id === SUITE_ID
-  );
+  const suiteEntry = listManifestEntries(document).find((entry) => {
+    return entry.id === SUITE_ID;
+  });
 
   const [result] = await deleteOne(adapter, fake.client, document, suiteEntry);
 

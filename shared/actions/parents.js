@@ -171,9 +171,9 @@ export async function findParentsToRemoveFrom(
 
   const entries = listManifestEntries(document);
   const parentIds = await adapter.parent.listParentIds(client, childId);
-  const untrackedIds = parentIds.filter(
-    (parentId) => !findEntryById(entries, parentAdapter.kind, parentId)
-  );
+  const untrackedIds = parentIds.filter((parentId) => {
+    return !findEntryById(entries, parentAdapter.kind, parentId);
+  });
 
   if (untrackedIds.length > 0) {
     return {
@@ -182,10 +182,12 @@ export async function findParentsToRemoveFrom(
     };
   }
 
-  const parents = parentIds.map((parentId) => ({
-    adapter: parentAdapter,
-    entry: findEntryById(entries, parentAdapter.kind, parentId),
-  }));
+  const parents = parentIds.map((parentId) => {
+    return {
+      adapter: parentAdapter,
+      entry: findEntryById(entries, parentAdapter.kind, parentId),
+    };
+  });
 
   for (const parent of parents) {
     const failure = await checkParentIsSynced(client, parent);

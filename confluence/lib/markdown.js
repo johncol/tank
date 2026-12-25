@@ -98,10 +98,9 @@ const UNKNOWN_NODE_FALLBACK =
   /<!-- adf:unknown type="[a-zA-Z0-9_-]+" -->\n([\s\S]*?)\n<!-- \/adf:unknown -->/g;
 
 function rewriteUnknownNodeFallbacks(markdown) {
-  return markdown.replace(
-    UNKNOWN_NODE_FALLBACK,
-    (_match, json) => "```json\n" + json + "\n```"
-  );
+  return markdown.replace(UNKNOWN_NODE_FALLBACK, (_match, json) => {
+    return "```json\n" + json + "\n```";
+  });
 }
 
 /**
@@ -158,7 +157,7 @@ function isBrMarker(node) {
 }
 
 function replaceBrMarkersWithHardBreak(cellContent) {
-  return cellContent.flatMap((node) =>
-    isBrMarker(node) ? [{ type: "hardBreak" }] : [node]
-  );
+  return cellContent.flatMap((node) => {
+    return isBrMarker(node) ? [{ type: "hardBreak" }] : [node];
+  });
 }

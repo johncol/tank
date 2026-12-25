@@ -10,7 +10,12 @@ function createPagedClient(wrapPage) {
     appKey: "app-key",
   });
   const paths = [];
-  const pages = [Array.from({ length: 100 }, () => ({})), [{}]];
+  const pages = [
+    Array.from({ length: 100 }, () => {
+      return {};
+    }),
+    [{}],
+  ];
 
   client.request = async (path) => {
     paths.push(path);
@@ -23,9 +28,11 @@ function createPagedClient(wrapPage) {
 
 describe("DatadogClient lists", () => {
   it("pages dashboards by the index of their first one", async () => {
-    const { client, paths } = createPagedClient((dashboards) => ({
-      dashboards,
-    }));
+    const { client, paths } = createPagedClient((dashboards) => {
+      return {
+        dashboards,
+      };
+    });
 
     assert.equal((await client.listDashboards()).length, 101);
     assert.deepEqual(paths, [
@@ -35,7 +42,9 @@ describe("DatadogClient lists", () => {
   });
 
   it("pages monitors by page number", async () => {
-    const { client, paths } = createPagedClient((monitors) => monitors);
+    const { client, paths } = createPagedClient((monitors) => {
+      return monitors;
+    });
 
     assert.equal((await client.listMonitorsByName("high errors")).length, 101);
     assert.deepEqual(paths, [
@@ -45,7 +54,9 @@ describe("DatadogClient lists", () => {
   });
 
   it("pages synthetic tests by page number", async () => {
-    const { client, paths } = createPagedClient((tests) => ({ tests }));
+    const { client, paths } = createPagedClient((tests) => {
+      return { tests };
+    });
 
     assert.equal((await client.listSyntheticTests()).length, 101);
     assert.deepEqual(paths, [

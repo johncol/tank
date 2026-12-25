@@ -37,7 +37,9 @@ export function buildSuitePath(suiteName, suiteId, isPathTaken) {
   return buildTitledPath({
     title: suiteName,
     id: suiteId,
-    buildPath: (name) => `${SYNTHETICS_PATH}/${name}/${SUITE_FILE_NAME}`,
+    buildPath: (name) => {
+      return `${SYNTHETICS_PATH}/${name}/${SUITE_FILE_NAME}`;
+    },
     isPathTaken,
   });
 }

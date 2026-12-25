@@ -38,7 +38,9 @@ describe("Datadog kinds' buildOpenUrl", () => {
   const variables = { DATADOG_SITE: "us3.datadoghq.com" };
 
   test("point at each kind's page", () => {
-    const urlOf = (adapter, id) => adapter.buildOpenUrl({ id }, variables);
+    const urlOf = (adapter, id) => {
+      return adapter.buildOpenUrl({ id }, variables);
+    };
 
     assert.equal(
       urlOf(dashboardAdapter, "abc-123-xyz"),

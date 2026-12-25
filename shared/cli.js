@@ -113,11 +113,16 @@ export async function runCli({
   openVariables = [],
   openUrl = openUrlInBrowser,
   rootDir,
-  loadManifest = () => loadToolManifest(rootDir),
-  saveManifest = (document) =>
-    saveManifestFile(document, path.join(rootDir, MANIFEST_FILE_NAME)),
+  loadManifest = () => {
+    return loadToolManifest(rootDir);
+  },
+  saveManifest = (document) => {
+    return saveManifestFile(document, path.join(rootDir, MANIFEST_FILE_NAME));
+  },
   argv = process.argv.slice(2),
-  readAutoCommit = () => false,
+  readAutoCommit = () => {
+    return false;
+  },
   commitChanges = commitSyncedChanges,
 }) {
   assertValidCapabilities(kinds);
@@ -198,6 +203,8 @@ export function runToolCli(tool, argv) {
     openVariables: tool.openVariables,
     rootDir: path.join(getProjectRoot(), tool.name),
     argv,
-    readAutoCommit: () => isAutoCommitEnabled(),
+    readAutoCommit: () => {
+      return isAutoCommitEnabled();
+    },
   });
 }

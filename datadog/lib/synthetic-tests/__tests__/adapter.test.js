@@ -30,7 +30,9 @@ const NEW_PATH = "synced/synthetics/new-suite/latency-test.json";
 // datadog/ folder.
 const TEMP_BASE_DIR = path.join(os.tmpdir(), "synthetic-test-adapter-test");
 
-after(() => rm(TEMP_BASE_DIR, { recursive: true, force: true }));
+after(() => {
+  return rm(TEMP_BASE_DIR, { recursive: true, force: true });
+});
 
 let adapter;
 let document;
@@ -43,7 +45,9 @@ beforeEach(async () => {
   document = parseDocument("{}");
 });
 
-afterEach(() => rm(adapter.rootDir, { recursive: true, force: true }));
+afterEach(() => {
+  return rm(adapter.rootDir, { recursive: true, force: true });
+});
 
 function resolve(artifactPath) {
   return path.join(adapter.rootDir, artifactPath);
@@ -105,7 +109,9 @@ async function fetchTest(fake) {
   const [result] = await fetchOne(adapter, fake.client, document, TEST_ID);
   assert.equal(result.status, "success", result.message);
 
-  return listManifestEntries(document).find((entry) => entry.id === TEST_ID);
+  return listManifestEntries(document).find((entry) => {
+    return entry.id === TEST_ID;
+  });
 }
 
 test("fetch puts a test in its tracked suite's folder", async () => {

@@ -94,7 +94,9 @@ test("markdownToAdf turns a literal <br> inside a table cell into a hardBreak no
   const [cellA] = adf.content[0].content[1].content;
 
   assert.deepEqual(
-    cellA.content.map((node) => node.type),
+    cellA.content.map((node) => {
+      return node.type;
+    }),
     ["text", "hardBreak", "text"]
   );
 });

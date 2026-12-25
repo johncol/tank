@@ -57,11 +57,9 @@ export const monitorAdapter = {
     };
   },
 
-  buildFetchPath: createTitledFetchPath(
-    MONITORS_PATH,
-    ".json",
-    (monitor) => monitor.name
-  ),
+  buildFetchPath: createTitledFetchPath(MONITORS_PATH, ".json", (monitor) => {
+    return monitor.name;
+  }),
 
   async updateRemote(client, entry, content) {
     return client.updateMonitor(entry.id, JSON.parse(content));

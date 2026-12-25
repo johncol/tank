@@ -112,7 +112,9 @@ describeActionContract("pull", (contract) => {
 
     assertWellFormed(results, kind);
     assert.deepEqual(
-      results.map((result) => String(result.id)),
+      results.map((result) => {
+        return String(result.id);
+      }),
       [firstId, secondId]
     );
   });

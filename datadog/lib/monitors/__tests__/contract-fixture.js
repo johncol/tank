@@ -76,10 +76,12 @@ export const monitorContractFixture = {
         // Like Datadog, matches part of the name, ignoring case.
         async listMonitorsByName(name) {
           return [...monitors.values()]
-            .filter((monitor) =>
-              monitor.name.toLowerCase().includes(name.toLowerCase())
-            )
-            .map((monitor) => structuredClone(monitor));
+            .filter((monitor) => {
+              return monitor.name.toLowerCase().includes(name.toLowerCase());
+            })
+            .map((monitor) => {
+              return structuredClone(monitor);
+            });
         },
         async createMonitor(monitor) {
           const id = nextCreatedId;

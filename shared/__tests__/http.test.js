@@ -20,23 +20,21 @@ function jsonResponse(status, body, headers = {}) {
 
 test("requestJson retries after a 429 and returns the eventual successful response", async (t) => {
   const fetchMock = t.mock.method(globalThis, "fetch");
-  fetchMock.mock.mockImplementationOnce(
-    async () => jsonResponse(429, {}, { "x-ratelimit-reset": "3" }),
-    0
-  );
-  fetchMock.mock.mockImplementationOnce(
-    async () => jsonResponse(200, { data: { id: "mrt.test" } }),
-    1
-  );
+  fetchMock.mock.mockImplementationOnce(async () => {
+    return jsonResponse(429, {}, { "x-ratelimit-reset": "3" });
+  }, 0);
+  fetchMock.mock.mockImplementationOnce(async () => {
+    return jsonResponse(200, { data: { id: "mrt.test" } });
+  }, 1);
 
   assert.deepEqual(await request(), { data: { id: "mrt.test" } });
   assert.equal(fetchMock.mock.callCount(), 2);
 });
 
 test("requestJson gives up and throws once it runs out of rate-limit retries", async (t) => {
-  const fetchMock = t.mock.method(globalThis, "fetch", async () =>
-    jsonResponse(429, { errors: ["Too many requests"] })
-  );
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => {
+    return jsonResponse(429, { errors: ["Too many requests"] });
+  });
 
   await assert.rejects(
     request(),
@@ -50,21 +48,21 @@ test("requestJson gives up and throws once it runs out of rate-limit retries", a
 });
 
 test("requestJson resolves to null for a response with no body (e.g. a 204 from DELETE)", async (t) => {
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () => new Response(null, { status: 204 })
-  );
+  t.mock.method(globalThis, "fetch", async () => {
+    return new Response(null, { status: 204 });
+  });
 
   assert.equal(await request({ method: "DELETE" }), null);
 });
 
 test("requestJson exposes the HTTP status on the thrown error", async (t) => {
-  t.mock.method(globalThis, "fetch", async () =>
-    jsonResponse(404, { errors: ["Not found"] })
-  );
+  t.mock.method(globalThis, "fetch", async () => {
+    return jsonResponse(404, { errors: ["Not found"] });
+  });
 
-  await assert.rejects(request(), (error) => error.status === 404);
+  await assert.rejects(request(), (error) => {
+    return error.status === 404;
+  });
 });
 
 test("requestJson names the request and the underlying cause when the network fails", async (t) => {
@@ -81,15 +79,12 @@ test("requestJson names the request and the underlying cause when the network fa
 });
 
 test("requestJson explains a successful response whose body is not JSON", async (t) => {
-  t.mock.method(
-    globalThis,
-    "fetch",
-    async () =>
-      new Response("<html></html>", {
-        status: 200,
-        headers: { "content-type": "text/html" },
-      })
-  );
+  t.mock.method(globalThis, "fetch", async () => {
+    return new Response("<html></html>", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    });
+  });
 
   await assert.rejects(
     request(),
@@ -98,14 +93,13 @@ test("requestJson explains a successful response whose body is not JSON", async 
 });
 
 test("requestJson times out a stuck request", async (t) => {
-  t.mock.method(
-    globalThis,
-    "fetch",
-    (_url, { signal }) =>
-      new Promise((_resolve, reject) => {
-        signal.addEventListener("abort", () => reject(signal.reason));
-      })
-  );
+  t.mock.method(globalThis, "fetch", (_url, { signal }) => {
+    return new Promise((_resolve, reject) => {
+      signal.addEventListener("abort", () => {
+        return reject(signal.reason);
+      });
+    });
+  });
 
   // AbortSignal.timeout doesn't keep the event loop alive, so on some Node
   // versions the runner gives up on the pending promise before the timeout fires.

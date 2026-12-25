@@ -3,15 +3,23 @@ import { AUTO_COMMIT_VARIABLE } from "../shared/config.js";
 import { USER_ENV_DISPLAY_PATH } from "./project-env.js";
 import { TOOLS } from "./tools.js";
 
-const TOOL_FOLDERS = TOOLS.map((tool) => `\`${tool.name}/\``).join(", ");
+const TOOL_FOLDERS = TOOLS.map((tool) => {
+  return `\`${tool.name}/\``;
+}).join(", ");
 
 const SERVICE_NAMES = new Intl.ListFormat("en", {
   type: "conjunction",
-}).format(TOOLS.map((tool) => tool.serviceName));
+}).format(
+  TOOLS.map((tool) => {
+    return tool.serviceName;
+  })
+);
 
-const TOOL_EXAMPLES = TOOLS.flatMap((tool) =>
-  tool.examples.map((example) => `- \`tank ${tool.name} ${example}\``)
-).join("\n");
+const TOOL_EXAMPLES = TOOLS.flatMap((tool) => {
+  return tool.examples.map((example) => {
+    return `- \`tank ${tool.name} ${example}\``;
+  });
+}).join("\n");
 
 const AGENTS_BLOCK_CONTENT = `## tank
 
@@ -61,11 +69,15 @@ export const MANAGED_FILES = [
   {
     path: "AGENTS.md",
     blockContent: AGENTS_BLOCK_CONTENT,
-    buildHeading: () => "# Agent instructions\n",
+    buildHeading: () => {
+      return "# Agent instructions\n";
+    },
   },
   {
     path: "README.md",
     blockContent: README_BLOCK_CONTENT,
-    buildHeading: (rootDir) => `# ${path.basename(rootDir)}\n`,
+    buildHeading: (rootDir) => {
+      return `# ${path.basename(rootDir)}\n`;
+    },
   },
 ];

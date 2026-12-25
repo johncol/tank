@@ -45,11 +45,14 @@ function protect(text, pattern) {
     return token;
   });
 
-  const restore = (withText) =>
-    withText.replace(
+  const restore = (withText) => {
+    return withText.replace(
       new RegExp(`\\u0000${nonce}-(\\d+)\\u0000`, "g"),
-      (_match, index) => saved[Number(index)]
+      (_match, index) => {
+        return saved[Number(index)];
+      }
     );
+  };
 
   return { placeheld, restore };
 }
@@ -240,9 +243,9 @@ function joinWrappedParagraphLines(markdown) {
 function updateOpenListIndents(openListIndents, line) {
   if (LIST_ITEM_PATTERN.test(line)) {
     const indent = indentWidth(line);
-    const outerIndents = openListIndents.filter(
-      (openIndent) => openIndent < indent
-    );
+    const outerIndents = openListIndents.filter((openIndent) => {
+      return openIndent < indent;
+    });
 
     return [...outerIndents, indent];
   }

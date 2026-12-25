@@ -78,9 +78,9 @@ export function parseCliArguments(argv, kinds) {
   }
 
   const adapter = selectAdapter(values, kindDefinitions);
-  const kindFlag = kindDefinitions.find(
-    (definition) => definition.adapter === adapter
-  )?.flag;
+  const kindFlag = kindDefinitions.find((definition) => {
+    return definition.adapter === adapter;
+  })?.flag;
   const action = selectAction(values, adapter);
   const id = /** @type {string | undefined} */ (values.id);
   const name = /** @type {string | undefined} */ (values.name);
@@ -89,9 +89,9 @@ export function parseCliArguments(argv, kinds) {
   const commitMessage = /** @type {string | undefined} */ (
     values["commit-message"]
   );
-  const passedParentFlags = parentFlags.filter(
-    (parentFlag) => values[parentFlag] !== undefined
-  );
+  const passedParentFlags = parentFlags.filter((parentFlag) => {
+    return values[parentFlag] !== undefined;
+  });
 
   assertNoBlankValues(values, [
     "id",
@@ -217,7 +217,9 @@ function buildArgumentOptions(kindDefinitions, parentFlags) {
  * @returns {Action}
  */
 function selectAction(values, adapter) {
-  const selectedActions = ACTIONS.filter((action) => values[action]);
+  const selectedActions = ACTIONS.filter((action) => {
+    return values[action];
+  });
 
   if (selectedActions.length !== 1) {
     throw new UsageError(
@@ -311,10 +313,9 @@ function assertSelectorAccepted({ action, adapter, id, name }) {
  * long flag. */
 function expandShortKindFlag(argv, kindDefinitions) {
   const [firstArgument, ...otherArguments] = argv;
-  const kindDefinition = kindDefinitions.find(
-    ({ shortFlag }) =>
-      shortFlag !== undefined && firstArgument === `-${shortFlag}`
-  );
+  const kindDefinition = kindDefinitions.find(({ shortFlag }) => {
+    return shortFlag !== undefined && firstArgument === `-${shortFlag}`;
+  });
 
   if (!kindDefinition) {
     return argv;
@@ -326,8 +327,12 @@ function expandShortKindFlag(argv, kindDefinitions) {
 /** The parent flags (e.g. "suite") the tool's kinds declare for --create. */
 export function listParentFlags(kindDefinitions) {
   const flags = kindDefinitions
-    .map(({ adapter }) => adapter.parent?.flag)
-    .filter((flag) => flag !== undefined);
+    .map(({ adapter }) => {
+      return adapter.parent?.flag;
+    })
+    .filter((flag) => {
+      return flag !== undefined;
+    });
 
   return [...new Set(flags)];
 }
@@ -335,9 +340,9 @@ export function listParentFlags(kindDefinitions) {
 /** Returns the adapter of the selected kind flag, or the tool's only kind
  * when its kind flag is left out. */
 function selectAdapter(values, kindDefinitions) {
-  const selectedKinds = kindDefinitions.filter(
-    (definition) => values[definition.flag]
-  );
+  const selectedKinds = kindDefinitions.filter((definition) => {
+    return values[definition.flag];
+  });
 
   if (selectedKinds.length === 1) {
     return selectedKinds[0].adapter;
@@ -347,7 +352,9 @@ function selectAdapter(values, kindDefinitions) {
     return kindDefinitions[0].adapter;
   }
 
-  const kindFlags = kindDefinitions.map((definition) => definition.flag);
+  const kindFlags = kindDefinitions.map((definition) => {
+    return definition.flag;
+  });
 
   throw new UsageError(
     `Pass exactly one kind flag (${formatFlags(kindFlags)}).`
@@ -360,5 +367,9 @@ function selectAdapter(values, kindDefinitions) {
  * @returns {string}
  */
 export function formatFlags(flags) {
-  return flags.map((flag) => `--${flag}`).join(", ");
+  return flags
+    .map((flag) => {
+      return `--${flag}`;
+    })
+    .join(", ");
 }

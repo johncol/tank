@@ -52,7 +52,9 @@ export function loadUserEnvironment(envPath = USER_ENV_PATH) {
 export function readUserVariables(names) {
   loadUserEnvironment();
 
-  const missingNames = names.filter((name) => !process.env[name]);
+  const missingNames = names.filter((name) => {
+    return !process.env[name];
+  });
 
   if (missingNames.length > 0) {
     throw new Error(

@@ -57,6 +57,12 @@
         "noUselessAssignment": "error"
       },
       "style": {
+        "useBlockStatements": { "level": "error", "fix": "safe" },
+        "useConsistentArrowReturn": {
+          "level": "error",
+          "fix": "safe",
+          "options": { "style": "always" }
+        },
         "useErrorCause": "error"
       },
       "suspicious": {

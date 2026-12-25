@@ -30,10 +30,9 @@ export const syntheticSuiteAdapter = {
   findEntriesByName(entries, name) {
     const folderName = name.replace(/\/$/, "");
 
-    return entries.filter(
-      (entry) =>
-        path.posix.basename(path.posix.dirname(entry.path)) === folderName
-    );
+    return entries.filter((entry) => {
+      return path.posix.basename(path.posix.dirname(entry.path)) === folderName;
+    });
   },
 
   buildOpenUrl(entry, { DATADOG_SITE }) {
@@ -56,9 +55,9 @@ export const syntheticSuiteAdapter = {
   },
 
   buildFetchPath({ document, id, remote }) {
-    return buildSuitePath(remote.name, id, (artifactPath) =>
-      isPathTracked(document, artifactPath)
-    );
+    return buildSuitePath(remote.name, id, (artifactPath) => {
+      return isPathTracked(document, artifactPath);
+    });
   },
 
   async updateRemote(client, entry, content) {

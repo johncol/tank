@@ -8,7 +8,9 @@ import { runMigrations } from "../migrations.js";
 import { TOOLS } from "../tools.js";
 import { upgradeProject } from "../upgrade.js";
 
-const CONFLUENCE_TOOL = TOOLS.find((tool) => tool.name === "confluence");
+const CONFLUENCE_TOOL = TOOLS.find((tool) => {
+  return tool.name === "confluence";
+});
 
 let rootDir;
 
@@ -17,14 +19,18 @@ beforeEach(async () => {
   await writeFile(path.join(rootDir, "tank.env"), "", "utf8");
 });
 
-afterEach(() => rm(rootDir, { recursive: true, force: true }));
+afterEach(() => {
+  return rm(rootDir, { recursive: true, force: true });
+});
 
 function readProjectFile(relativePath) {
   return readFile(path.join(rootDir, relativePath), "utf8");
 }
 
 function findResult(results, relativePath) {
-  return results.find((result) => result.path === relativePath);
+  return results.find((result) => {
+    return result.path === relativePath;
+  });
 }
 
 test("upgrade replaces an outdated manifest header and keeps the entries byte for byte", async () => {
@@ -54,8 +60,12 @@ test("a second upgrade changes nothing", async () => {
   const results = await upgradeProject(rootDir);
 
   assert.deepEqual(
-    results.map((result) => result.status),
-    results.map(() => "skipped")
+    results.map((result) => {
+      return result.status;
+    }),
+    results.map(() => {
+      return "skipped";
+    })
   );
 });
 
@@ -131,9 +141,9 @@ test("upgrade appends only the project settings tank.env doesn't mention, even c
     "# Mine.\n# TANK_AUTO_COMMIT=true\n# CONFLUENCE_SPACE_ID=123\n";
   await writeFile(path.join(rootDir, "tank.env"), content, "utf8");
 
-  const parentVariable = CONFLUENCE_TOOL.domainVariables.find(
-    (variable) => variable.name === "CONFLUENCE_PARENT_ID"
-  );
+  const parentVariable = CONFLUENCE_TOOL.domainVariables.find((variable) => {
+    return variable.name === "CONFLUENCE_PARENT_ID";
+  });
 
   await upgradeProject(rootDir);
 
@@ -145,13 +155,17 @@ test("upgrade appends only the project settings tank.env doesn't mention, even c
 
 test("runMigrations runs only the migrations the project needs, in order", async () => {
   const ranMigrations = [];
-  const buildMigration = (name, isNeeded) => ({
-    name,
-    isNeeded: async () => isNeeded,
-    run: async () => {
-      ranMigrations.push(name);
-    },
-  });
+  const buildMigration = (name, isNeeded) => {
+    return {
+      name,
+      isNeeded: async () => {
+        return isNeeded;
+      },
+      run: async () => {
+        ranMigrations.push(name);
+      },
+    };
+  };
 
   const results = await runMigrations(rootDir, "upgrade", [
     buildMigration("first", true),
@@ -161,7 +175,9 @@ test("runMigrations runs only the migrations the project needs, in order", async
 
   assert.deepEqual(ranMigrations, ["first", "third"]);
   assert.deepEqual(
-    results.map((result) => result.message),
+    results.map((result) => {
+      return result.message;
+    }),
     ['Ran migration "first".', 'Ran migration "third".']
   );
 });

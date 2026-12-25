@@ -58,7 +58,11 @@ export function resolveTestFolder(entries, parentSuites) {
   const suitePath = buildSuitePath(
     parentSuite.name,
     parentSuite.public_id,
-    (artifactPath) => entries.some((entry) => entry.path === artifactPath)
+    (artifactPath) => {
+      return entries.some((entry) => {
+        return entry.path === artifactPath;
+      });
+    }
   );
 
   return path.posix.dirname(suitePath);
