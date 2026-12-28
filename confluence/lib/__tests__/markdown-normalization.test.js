@@ -155,6 +155,27 @@ test("normalizeMarkdown doesn't join a *** or ___ thematic break into surroundin
   );
 });
 
+test("normalizeMarkdown leaves an image's comment lines and the image itself on their own lines", () => {
+  const markdown =
+    '<!-- adf:mediaSingle layout="center" width="760" widthType="pixel" -->\n' +
+    '<!-- adf:media id="abc" type="file" collection="contentId-1" width="800" height="600" -->\n' +
+    "![shot.png](adf:media:abc)";
+
+  assert.equal(normalizeMarkdown(markdown), markdown);
+  assert.equal(adfToMarkdown(markdownToAdf(markdown)), markdown);
+});
+
+test("normalizeMarkdown leaves a panel's or expand's fences on their own lines, but still joins the prose inside", () => {
+  assert.equal(
+    normalizeMarkdown("~~~panel type=info\nwrapped\nprose\n~~~"),
+    "~~~panel type=info\nwrapped prose\n~~~"
+  );
+  assert.equal(
+    normalizeMarkdown('~~~expand title="More"\nprose\n~~~'),
+    '~~~expand title="More"\nprose\n~~~'
+  );
+});
+
 test("normalizeMarkdown's output is itself round-trip safe for every pattern it rewrites", () => {
   const markdown =
     "# Title\n" +

@@ -81,6 +81,9 @@ const THEMATIC_BREAK_PATTERN = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const HEADING_EXTRA_SPACES_PATTERN = /^(#{1,6})[ \t]{2,}(?=\S)/gm;
 const HARD_BREAK_SUFFIX_PATTERN = /( {2,}|\\)$/;
 const FENCE_DELIMITER_PATTERN = /^```/;
+// The lines of adfToMarkdown's own block syntax that start at column 0: a
+// metadata comment, an image, and the "~~~" fence of a panel or expand.
+const BLOCK_SYNTAX_PATTERN = /^(?:<!--|!\[|~~~)/;
 
 /**
  * Rewrites bare "https://..." URLs, and "<https://...>" autolinks, as
@@ -167,6 +170,7 @@ function endsWithHardBreak(line) {
  * gets hard-wrapped by hand -- and therefore safe to merge with its
  * neighbors. Deliberately conservative: a heading, a list item (or its
  * indented continuation text), a blockquote line, a table row or separator,
+ * a metadata comment, an image, a panel or expand fence,
  * and a thematic break or Setext underline are all left out, since joining
  * any of those would change the markdown's structure, not just its
  * wrapping. Indented lines are excluded too, which has the effect of also
@@ -187,6 +191,7 @@ function isJoinableParagraphLine(line) {
     !SETEXT_H1_UNDERLINE_PATTERN.test(line) &&
     !THEMATIC_BREAK_PATTERN.test(line) &&
     !FENCE_DELIMITER_PATTERN.test(line.trim()) &&
+    !BLOCK_SYNTAX_PATTERN.test(line) &&
     !line.includes("|")
   );
 }
